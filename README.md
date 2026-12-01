@@ -97,6 +97,13 @@ En CI (GitHub Actions) se puede inyectar la marca con el secret `BRAND_ARCHIVE` 
 
 > **Migrar desde la versión SQLite:** las migraciones se regeneraron para PostgreSQL. Crea la base nueva con `pnpm db:migrate` y vuelve a cargar tus proveedores y API keys en `/config`.
 
+## Versiones y actualizaciones
+
+- Cada versión del core es un tag `vX.Y.Z` (ver [CHANGELOG.md](CHANGELOG.md), con los cambios y las acciones necesarias al actualizar).
+- La versión instalada aparece en la barra lateral, junto al commit del que sale la imagen.
+- Si hay un tag más nuevo en GitHub, se muestra el aviso "Nueva versión X disponible" con un enlace. La consulta se hace desde el servidor, se guarda una hora y se desactiva con `UPDATE_CHECK=false` (`UPDATE_CHECK_REPO=owner/repo` cambia el repositorio consultado).
+- **Imágenes de cliente:** cada repo de deploy fija su versión con `CORE_REF` en su workflow (por ejemplo `v0.2.0`), y la imagen se publica con esa etiqueta. Así cada cliente decide cuándo actualizar.
+
 ## Endpoints internos
 
 | Ruta | Método | Descripción |

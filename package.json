@@ -1,6 +1,6 @@
 {
   "name": "ai-playground",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Herramienta white-label para probar y comparar APIs y modelos de IA.",
   "license": "Apache-2.0",

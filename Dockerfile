@@ -24,6 +24,10 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 # `pnpm build` ejecuta antes `prebuild` (sincroniza la marca).
 RUN pnpm db:generate && pnpm build
 
+# Commit del que sale la imagen (se muestra junto a la versión): --build-arg APP_COMMIT=<sha>
+ARG APP_COMMIT
+ENV APP_COMMIT=$APP_COMMIT
+
 # DATABASE_URL se define al ejecutar el contenedor (ver docker-compose.yml)
 ENV NODE_ENV=production \
     PORT=3000 \

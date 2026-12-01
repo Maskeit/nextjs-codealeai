@@ -324,5 +324,9 @@
       "invalid_credentials": "Incorrect email or password.",
       "too_many_attempts": "Too many attempts. Try again in {minutes} min."
     }
+  },
+  "version": {
+    "label": "Version {version}",
+    "available": "New version {version} available"
   }
 }

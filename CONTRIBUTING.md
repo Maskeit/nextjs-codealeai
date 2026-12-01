@@ -34,3 +34,9 @@ pnpm dev
 
 Al contribuir aceptas que tu aporte se publique bajo la licencia Apache-2.0
 (sección 5 de `LICENSE`).
+
+## Publicar una versión (mantenedores)
+
+1. Actualiza `CHANGELOG.md` y sube `version` en `package.json` (SemVer: cambios que rompen → major; funcionalidades → minor; arreglos → patch).
+2. Haz commit en `main` y crea el tag: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
+3. Cada repo de deploy decide cuándo adoptarla cambiando su `CORE_REF` a ese tag. Las instalaciones que ya corren muestran el aviso de nueva versión al detectar el tag.

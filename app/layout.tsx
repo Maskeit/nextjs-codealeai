@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app/app-shell";
 import { UserMenu } from "@/components/auth/user-menu";
+import { VersionInfo } from "@/components/app/version-info";
 import { ChatStoreProvider } from "@/lib/chat-store";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LangProvider } from "@/components/LangProvider";
@@ -52,9 +53,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <TooltipProvider>
                 <AppShell
                   footer={
-                    <Suspense fallback={null}>
-                      <UserMenu />
-                    </Suspense>
+                    <>
+                      <Suspense fallback={null}>
+                        <VersionInfo />
+                      </Suspense>
+                      <Suspense fallback={null}>
+                        <UserMenu />
+                      </Suspense>
+                    </>
                   }
                 >
                   {children}
