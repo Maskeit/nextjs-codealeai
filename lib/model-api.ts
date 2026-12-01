@@ -1,9 +1,10 @@
 import axios from "axios"
 
-// Formato de request/stream: "openai" = compatible con /chat/completions
-export type ModelProtocol = "openai" | "anthropic"
+import type { ModelProtocol } from "@/lib/protocols"
 
-// Modelo seleccionable en el chat (viene de SQLite, sin la API key)
+export type { ModelProtocol } from "@/lib/protocols"
+
+// Modelo seleccionable en el chat (viene de la base, sin la API key)
 export interface ChatModelOption {
   id: string
   name: string
@@ -41,6 +42,11 @@ function getTextDelta(protocol: ModelProtocol, value: unknown): string {
     typeof value.delta.text === "string"
   ) {
     return value.delta.text
+  }
+
+  // Responses API: { type: "response.output_text.delta", delta: "..." }
+  if (value.type === "response.output_text.delta") {
+    return typeof value.delta === "string" ? value.delta : ""
   }
 
   const choices = value.choices
@@ -88,6 +94,20 @@ function getFullResponseText(protocol: ModelProtocol, value: unknown): string {
       .join("")
   }
 
+  // Responses API: output[].content[] con type "output_text"
+  if (protocol === "openai-responses") {
+    if (typeof value.output_text === "string") return value.output_text
+    if (!Array.isArray(value.output)) return ""
+    return value.output
+      .flatMap((item) => (isRecord(item) && Array.isArray(item.content) ? item.content : []))
+      .filter(
+        (part): part is Record<string, unknown> =>
+          isRecord(part) && part.type === "output_text" && typeof part.text === "string"
+      )
+      .map((part) => String(part.text))
+      .join("")
+  }
+
   const choices = value.choices
   if (!Array.isArray(choices) || !isRecord(choices[0])) {
     return ""
@@ -100,13 +120,34 @@ function getFullResponseText(protocol: ModelProtocol, value: unknown): string {
 }
 
 // Error con clave de traducción (errors.<key>); getModelErrorMessage la resuelve.
+// `detail` conserva el mensaje original del proveedor, si lo hubo.
 export class ModelError extends Error {
   constructor(
     readonly key: string,
-    readonly params?: Record<string, string>
+    readonly params?: Record<string, string>,
+    readonly detail?: string
   ) {
-    super(key)
+    super(detail ?? key)
   }
+}
+
+// Error enviado dentro del stream. Formatos:
+// OpenAI / compatibles: { error: { message } }
+// Anthropic:            { type: "error", error: { type, message } }
+// Responses API:        { type: "error", message, code } | { type: "response.failed", response: { error } }
+function getStreamError(value: unknown): ModelError | undefined {
+  if (!isRecord(value)) return undefined
+
+  let source: unknown
+  if (isRecord(value.error)) source = value.error
+  else if (value.type === "error") source = value
+  else if (value.type === "response.failed" && isRecord(value.response)) {
+    source = value.response.error ?? {}
+  } else return undefined
+
+  const message =
+    isRecord(source) && typeof source.message === "string" ? source.message : undefined
+  return new ModelError("provider_error", undefined, message)
 }
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
@@ -144,12 +185,9 @@ export async function streamModelResponse({
       return
     }
 
-    if (isRecord(payload) && isRecord(payload.error)) {
-      const message = payload.error.message
-      parseError =
-        typeof message === "string"
-          ? new Error(message)
-          : new ModelError("provider_error")
+    const streamError = getStreamError(payload)
+    if (streamError) {
+      parseError = streamError
       return
     }
 
@@ -220,16 +258,19 @@ export async function streamModelResponse({
 }
 
 // Mensaje listo para mostrar. Los errores con código (del servidor o ModelError)
-// se traducen con `t`; el resto conserva el texto original del proveedor.
+// se traducen con `t`; si el proveedor dio un detalle, se agrega entre paréntesis.
+// Sirve para cualquier llamada axios a /api/* que use el formato de lib/upstream/errors.
 export function getModelErrorMessage(error: unknown, t: Translate): string {
-  const translate = (code: unknown, params?: unknown) =>
-    t(
-      `errors.${String(code)}`,
-      isRecord(params) ? (params as Record<string, string>) : undefined
-    )
+  function compose(code: string, params?: unknown, detail?: unknown): string {
+    const key = `errors.${code}`
+    const translated = t(key, isRecord(params) ? (params as Record<string, string>) : undefined)
+    const extra = typeof detail === "string" && detail.trim() ? detail.trim() : ""
+    if (translated === key) return extra || t("errors.unexpected")
+    return extra && extra !== code ? `${translated} (${extra})` : translated
+  }
 
   if (error instanceof ModelError) {
-    return translate(error.key, error.params)
+    return compose(error.key, error.params, error.detail)
   }
 
   if (axios.isAxiosError(error)) {
@@ -246,18 +287,17 @@ export function getModelErrorMessage(error: unknown, t: Translate): string {
     }
 
     if (isRecord(responseData) && isRecord(responseData.error)) {
-      const { code, message, params } = responseData.error
+      const { code, message, params, providerMessage } = responseData.error
       if (typeof code === "string") {
-        return translate(code, params)
+        return compose(code, params, providerMessage)
       }
       if (typeof message === "string") {
         return message
       }
     }
 
-    if (error.response?.status === 401) {
-      return t("errors.api_key_rejected")
-    }
+    if (!error.response) return t("errors.connect_failed")
+    if (error.response.status === 401) return t("errors.api_key_rejected")
     return error.message || t("errors.request_failed")
   }
 

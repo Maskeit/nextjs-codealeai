@@ -41,9 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-/lib/generated/prisma
+/lib/generated/
 
-# SQLite local (contiene API keys, nunca subir), en cualquier carpeta
+# Bases locales (pueden contener API keys, nunca subir), en cualquier carpeta
 *.db
 *.db-journal
 *.db-wal
@@ -61,3 +61,10 @@ next-env.d.ts
 
 # configuración local de Claude Code (puede incluir permisos y tokens)
 .claude/settings.local.json
+
+# Marca del cliente (white-label): solo se versionan los valores genéricos
+/brand/*
+!/brand/brand.example.json
+!/brand/default/
+!/brand/README.md
+/public/brand/

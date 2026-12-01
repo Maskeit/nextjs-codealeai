@@ -9,7 +9,6 @@
     "new_chat_title": "New chat",
     "delete_chat": "Delete chat: {title}",
     "delete_chat_confirm": "Delete \"{title}\" and all its history?",
-    "brand": "Codeale AI",
     "advice": "Notice of use"
   },
   "chat": {
@@ -30,7 +29,8 @@
     "send": "Send message",
     "generating": "Generating response",
     "no_models_banner": "No models available: add a provider's API key.",
-    "configure": "Configure"
+    "configure": "Configure",
+    "token_estimate": "≈ {count} input tokens"
   },
   "config": {
     "title": "Configuration",
@@ -46,6 +46,7 @@
       "name": "Name",
       "protocol": "Protocol",
       "protocol_openai": "OpenAI (chat/completions)",
+      "protocol_openai_responses": "OpenAI (responses)",
       "protocol_anthropic": "Anthropic (messages)",
       "base_url": "Base URL",
       "base_url_placeholder": "https://api.example.com/v1",
@@ -105,7 +106,21 @@
       "model_duplicate": "That model already exists for this provider.",
       "model_save_failed": "The model could not be saved.",
       "model_saved": "Model saved.",
-      "model_added": "Model added."
+      "model_added": "Model added.",
+      "import_empty": "Choose at least one model.",
+      "models_imported": "Models imported."
+    },
+    "tools": {
+      "import_models": "Import models",
+      "import_hint": "{count} models available to add",
+      "import_none": "There are no new models to import.",
+      "import_selected": "Add {count}",
+      "select_all": "Select all",
+      "select_none": "Clear selection",
+      "cancel": "Cancel",
+      "balance": "Balance",
+      "balance_unknown": "No data",
+      "balance_unsupported": "This provider does not expose its balance."
     }
   },
   "results": {
@@ -171,6 +186,50 @@
       "col_input": "Input",
       "col_output": "Output",
       "col_cost": "Cost"
+    },
+    "actions": {
+      "export": "Export",
+      "export_pdf": "PDF report",
+      "export_csv": "CSV table",
+      "export_json": "JSON data",
+      "save_report": "Save report",
+      "report_name": "Report name",
+      "save": "Save",
+      "clear": "Clear",
+      "clear_range": "Delete {range} history",
+      "clear_all": "Delete all history",
+      "clear_range_confirm": "Delete the usage history for {range}? Saved reports are not affected.",
+      "clear_all_confirm": "Delete ALL usage history? Saved reports are not affected.",
+      "clear_confirm_button": "Delete"
+    },
+    "reports": {
+      "title": "Saved reports",
+      "description": "Copies of the results that are kept even if you clear the history.",
+      "empty": "No reports yet. Use \"Save report\" to keep the current results.",
+      "summary": "{requests} requests · {cost}",
+      "delete": "Delete report: {name}",
+      "delete_confirm": "Delete the report \"{name}\"?"
+    },
+    "pdf": {
+      "range": "Range",
+      "generated": "Generated",
+      "totals": "Totals",
+      "metric": "Metric",
+      "value": "Value",
+      "models": "Model comparison",
+      "cost_per_request": "Cost/req."
+    },
+    "messages": {
+      "exported": "Export ready.",
+      "export_failed": "Could not export.",
+      "cleared": "History deleted ({count} records).",
+      "clear_failed": "Could not delete the history.",
+      "report_saved": "Report saved.",
+      "report_empty": "There are no requests in this range to save.",
+      "report_name_required": "Enter a name for the report.",
+      "report_save_failed": "Could not save the report.",
+      "report_deleted": "Report deleted.",
+      "report_delete_failed": "Could not delete the report."
     }
   },
   "errors": {
@@ -191,7 +250,20 @@
     "invalid_model_config": "The model configuration is not valid.",
     "connect_failed": "Could not connect to the model provider.",
     "api_key_rejected": "The API rejected the key. Check that it is valid and has credits.",
-    "unexpected": "An unexpected error occurred while requesting the response."
+    "unexpected": "An unexpected error occurred while requesting the response.",
+    "bad_request": "The provider rejected the request due to invalid data.",
+    "model_not_found_upstream": "The provider does not recognize the model. Check the model ID in Configuration.",
+    "endpoint_not_found": "The provider does not have this endpoint. Check the Base URL and protocol.",
+    "unsupported_endpoint": "This provider does not support this feature.",
+    "insufficient_balance": "Insufficient balance in the provider account.",
+    "rate_limited": "Rate limit reached. Try again in a few seconds.",
+    "timeout": "The provider took too long to respond.",
+    "payload_too_large": "The request is too large for the provider.",
+    "provider_unavailable": "The provider is unavailable right now. Try again later.",
+    "dns_failed": "The provider domain could not be found. Check the Base URL.",
+    "tls_error": "The secure (TLS) connection to the provider failed.",
+    "provider_not_found": "The provider no longer exists.",
+    "report_not_found": "The report no longer exists."
   },
   "settings": {
     "language": "Language",
@@ -214,7 +286,7 @@
     },
     "purpose": {
       "title": "What this app is for",
-      "body": "Codeale AI is a tool for testing and comparing different APIs, API keys and models side by side: their answers, latency, token usage and cost."
+      "body": "{brand} is a tool for testing and comparing different APIs, API keys and models side by side: their answers, latency, token usage and cost."
     },
     "not_a_chat": {
       "title": "It is not a general-purpose chat",
@@ -231,5 +303,9 @@
       "title": "Your responsibility",
       "body": "Requests are billed by each provider to your own account. Use keys with spending limits whenever possible and delete them when you no longer need them."
     }
+  },
+  "common": {
+    "confirm": "Confirm",
+    "cancel": "Cancel"
   }
 }

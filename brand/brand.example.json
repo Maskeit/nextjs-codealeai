@@ -1,0 +1,14 @@
+{
+  "name": "AI Playground",
+  "shortName": "Playground",
+  "description": "Prueba y compara APIs y modelos de IA: respuestas, latencia, tokens y costo.",
+  "logo": {
+    "light": "logo-light.svg",
+    "dark": "logo-dark.svg"
+  },
+  "icon": "icon.svg",
+  "themeColor": "#ffffff",
+  "backgroundColor": "#ffffff",
+  "storagePrefix": "aiplayground",
+  "repoUrl": "https://github.com/your-org/your-repo"
+}

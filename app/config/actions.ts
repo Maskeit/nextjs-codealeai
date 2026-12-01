@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { db } from "@/lib/db"
+import { isProtocol } from "@/lib/protocols"
 
 export interface ActionState {
   status: "idle" | "success" | "error"
@@ -62,7 +63,7 @@ export async function saveProvider(
   const maxTokens = Number(text(formData, "maxTokens") || 4096)
 
   if (!name) return fail("name_required")
-  if (protocol !== "openai" && protocol !== "anthropic") {
+  if (!isProtocol(protocol)) {
     return fail("invalid_protocol")
   }
   try {
@@ -172,4 +173,28 @@ export async function saveModel(
 export async function deleteModel(id: string) {
   await db.model.delete({ where: { id } })
   refresh()
+}
+
+// Crea los modelos elegidos en "Importar modelos" (los que ya existen se omiten).
+export async function importModels(
+  providerId: string,
+  models: { apiModelId: string; displayName: string }[]
+): Promise<ActionState> {
+  const data = models
+    .map((model) => ({
+      providerId,
+      apiModelId: model.apiModelId.trim(),
+      displayName: model.displayName.trim() || model.apiModelId.trim(),
+    }))
+    .filter((model) => model.apiModelId)
+  if (!providerId || data.length === 0) return fail("import_empty")
+
+  try {
+    await db.model.createMany({ data, skipDuplicates: true })
+  } catch {
+    return fail("model_save_failed")
+  }
+
+  refresh()
+  return ok("models_imported")
 }

@@ -2,13 +2,9 @@
 // Idempotente: no pisa API keys, precios ni cambios que hayas hecho en /config.
 // Los precios quedan en 0: rellénalos en /config para ver costos reales.
 import "dotenv/config"
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3"
+import { createPrismaClient } from "../lib/prisma-client"
 
-import { PrismaClient } from "../lib/generated/prisma/client"
-
-const db = new PrismaClient({
-  adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL! }),
-})
+const db = createPrismaClient()
 
 const providers = [
   {

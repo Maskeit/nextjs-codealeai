@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { SettingsIcon } from "lucide-react"
 
@@ -42,6 +42,10 @@ function ChatSessionView({
   const { t } = useLang()
   const { selectedModel, noContext } = state
   const messages = chat?.messages ?? EMPTY_MESSAGES
+  const history = useMemo(
+    () => (noContext ? [] : messages.map(({ role, content }) => ({ role, content }))),
+    [messages, noContext]
+  )
   const [isStreaming, setIsStreaming] = useState(false)
   const [error, setError] = useState("")
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -168,6 +172,7 @@ function ChatSessionView({
             onSend={(content, model) => void sendMessage(content, model)}
             onStop={stopResponse}
             isStreaming={isStreaming}
+            history={history}
           />
           <p className="text-center text-xs text-muted-foreground">
             {t("chat.disclaimer")}

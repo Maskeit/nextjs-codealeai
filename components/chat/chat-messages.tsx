@@ -1,6 +1,7 @@
 "use client"
 
 import { useLang } from "@/components/LangProvider"
+import { Markdown } from "@/components/chat/markdown"
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
 import { Message, MessageContent, MessageGroup } from "@/components/ui/message"
 import type { ModelMessage } from "@/lib/model-api"
@@ -58,9 +59,7 @@ export function QueueChat({ messages, isStreaming }: QueueChatProps) {
           <Message key={message.id}>
             <MessageContent className="max-w-full">
               {message.content ? (
-                <div className="whitespace-pre-wrap leading-7">
-                  {message.content}
-                </div>
+                <Markdown streaming={streamingResponse}>{message.content}</Markdown>
               ) : (
                 <div
                   aria-label={streamingResponse ? t("chat.generating") : undefined}

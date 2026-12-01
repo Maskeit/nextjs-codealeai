@@ -3,12 +3,13 @@
 import * as React from "react"
 
 import type { ChatEntry } from "@/components/chat/chat-messages"
+import { brand } from "@/lib/brand"
 
-const STORAGE_KEY = "codealeai:state:v1"
-const CHANGE_EVENT = "codealeai:state-change"
+const STORAGE_KEY = `${brand.storagePrefix}:state:v1`
+const CHANGE_EVENT = `${brand.storagePrefix}:state-change`
 
 export interface ChatSettings {
-  // Id del modelo en SQLite ("" = ninguno elegido todavía)
+  // Id del modelo en la base ("" = ninguno elegido todavía)
   selectedModel: string
   // Modo comparación: cada petición se envía sin el historial del chat
   noContext: boolean

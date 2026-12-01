@@ -21,7 +21,8 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group"
-import type { ChatModelOption } from "@/lib/model-api"
+import { useTokenEstimate } from "@/hooks/use-token-estimate"
+import type { ChatModelOption, ModelMessage } from "@/lib/model-api"
 
 interface PromptInputProps {
   models: ChatModelOption[]
@@ -32,6 +33,8 @@ interface PromptInputProps {
   onSend: (content: string, model: ChatModelOption) => void
   onStop: () => void
   isStreaming: boolean
+  // Mensajes que se enviarán junto al texto (para estimar tokens)
+  history: ModelMessage[]
 }
 
 export function PromptInput({
@@ -43,6 +46,7 @@ export function PromptInput({
   onSend,
   onStop,
   isStreaming,
+  history,
 }: PromptInputProps) {
   const { t } = useLang()
   const [text, setText] = React.useState("")
@@ -50,6 +54,7 @@ export function PromptInput({
   const currentModel =
     models.find((item) => item.id === selectedModel) ?? models[0]
   const canSend = text.trim().length > 0 && Boolean(currentModel)
+  const tokenEstimate = useTokenEstimate(currentModel?.id, history, text, !isStreaming)
   // Agrupa por proveedor conservando el orden de la lista
   const groups = models.reduce<{ id: string; label: string; items: ChatModelOption[] }[]>(
     (acc, model) => {
@@ -141,7 +146,9 @@ export function PromptInput({
             {noContext ? t("chat.no_context") : t("chat.with_context")}
           </InputGroupButton>
           <span className="ml-auto mr-2 hidden text-xs text-muted-foreground sm:inline">
-            {t("chat.input_span")}
+            {tokenEstimate !== null
+              ? t("chat.token_estimate", { count: tokenEstimate.toLocaleString() })
+              : t("chat.input_span")}
           </span>
           {isStreaming ? (
             <Button

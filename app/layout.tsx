@@ -13,6 +13,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { LangProvider } from "@/components/LangProvider";
 import { ThemeProvider, themeInitScript } from "@/components/ThemeProvider";
 import { Preferences } from "@/components/app/preferences";
+import { Toaster } from "@/components/ui/sonner";
+import { brand } from "@/lib/brand";
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 const geistSans = Geist({
@@ -26,8 +28,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "",
-  description: "Pagina para probar apis LLM",
+  title: { default: brand.name, template: `%s · ${brand.name}` },
+  description: brand.description,
+  applicationName: brand.name,
+  icons: { icon: brand.icon, apple: brand.icon },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -43,10 +47,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <head>
-        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"/>
-        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png"/>
-        <link rel="manifest" href="/site.webmanifest"/>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="flex h-svh min-h-0 overflow-hidden">
@@ -67,6 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </SidebarProvider>
               </TooltipProvider>
             </ChatStoreProvider>
+            <Toaster position="bottom-right" richColors closeButton />
           </ThemeProvider>
         </LangProvider>
       </body>

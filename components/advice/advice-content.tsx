@@ -5,9 +5,9 @@ import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react"
 
 import { useLang } from "@/components/LangProvider"
 import { Button } from "@/components/ui/button"
+import { brand } from "@/lib/brand"
 
-// TODO: reemplazar por el link real del repositorio.
-const GITHUB_URL = "https://github.com/Maskeit/nextjs-codealeai.git"
+const GITHUB_URL = brand.repoUrl
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -42,12 +42,14 @@ export function AdviceContent() {
 
         <Section title={t("advice.install.title")}>
           <p>{t("advice.install.body")}</p>
-          <Button asChild variant="outline" size="sm">
-            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-              {t("advice.install.github")}
-              <ExternalLinkIcon />
-            </a>
-          </Button>
+          {GITHUB_URL && (
+            <Button asChild variant="outline" size="sm">
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+                {t("advice.install.github")}
+                <ExternalLinkIcon />
+              </a>
+            </Button>
+          )}
         </Section>
 
         <Section title={t("advice.purpose.title")}>

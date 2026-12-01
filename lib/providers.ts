@@ -3,7 +3,8 @@
 import { connection } from "next/server"
 
 import { db } from "@/lib/db"
-import type { ChatModelOption, ModelProtocol } from "@/lib/model-api"
+import type { ChatModelOption } from "@/lib/model-api"
+import { toProtocol, type ModelProtocol } from "@/lib/protocols"
 
 export interface ModelView {
   id: string
@@ -27,10 +28,6 @@ export interface ProviderView {
   maxTokens: number
   isActive: boolean
   models: ModelView[]
-}
-
-function toProtocol(value: string): ModelProtocol {
-  return value === "anthropic" ? "anthropic" : "openai"
 }
 
 export async function listProviders(): Promise<ProviderView[]> {

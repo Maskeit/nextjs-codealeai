@@ -1,5 +1,5 @@
-// Schema local de CodealeAI: proveedores, modelos con precios y registros de uso.
-// La base SQLite (prisma/dev.db) contiene API keys en texto plano: está en .gitignore.
+// Schema del core: proveedores, modelos con precios y registros de uso.
+// La base (PostgreSQL) guarda las API keys en texto plano: protégela y no la expongas.
 
 generator client {
   provider = "prisma-client"
@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 model Provider {
@@ -74,4 +74,18 @@ model UsageRecord {
 
   @@index([createdAt])
   @@index([providerId, modelId])
+}
+
+// Reporte guardado: foto (snapshot) de los resultados en un rango, para consultarlo
+// o exportarlo después aunque se limpie el historial. No incluye API keys.
+model Report {
+  id        String   @id @default(cuid())
+  name      String
+  // "7d" | "30d" | "90d" | "all"
+  range     String
+  // ResultsData serializado (ver lib/results.ts)
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

@@ -29,10 +29,11 @@ function count(value: unknown): number | undefined {
     : undefined
 }
 
-// Cubre ambos formatos sin depender del protocolo:
+// Cubre todos los formatos sin depender del protocolo:
 // - Anthropic: message_start -> message.usage, message_delta -> usage
 //   (input_tokens / output_tokens)
 // - OpenAI y compatibles: último chunk -> usage (prompt_tokens / completion_tokens)
+// - Responses API: response.completed -> response.usage (input_tokens / output_tokens)
 function readUsage(
   value: unknown
 ): { input?: number; output?: number } | undefined {
@@ -42,7 +43,9 @@ function readUsage(
     ? value.usage
     : isRecord(value.message) && isRecord(value.message.usage)
       ? value.message.usage
-      : undefined
+      : isRecord(value.response) && isRecord(value.response.usage)
+        ? value.response.usage
+        : undefined
   if (!usage) return undefined
 
   const input = count(usage.input_tokens) ?? count(usage.prompt_tokens)
@@ -58,6 +61,7 @@ export function createUsageTracker() {
   let sawSse = false
   let input: number | undefined
   let output: number | undefined
+  let sawError = false
 
   function absorb(value: unknown) {
     const usage = readUsage(value)
@@ -71,6 +75,8 @@ export function createUsageTracker() {
     if (!line.startsWith("data:")) return
     sawSse = true
     const data = line.slice(5).trim()
+    // Eventos de error dentro del stream (formatos OpenAI, Anthropic y Responses).
+    if (/^\{\s*"(error|type"\s*:\s*"(error|response\.failed))"/.test(data)) sawError = true
     // Evita parsear cada delta de texto: solo los eventos con usage.
     if (!data.includes('"usage"')) return
     try {
@@ -87,6 +93,10 @@ export function createUsageTracker() {
       const lines = buffer.split(/\r?\n/)
       buffer = lines.pop() ?? ""
       lines.forEach(processLine)
+    },
+    // true si el proveedor envió un evento de error dentro del stream.
+    failed(): boolean {
+      return sawError
     },
     // Devuelve lo capturado hasta ahora (parcial si el stream se cortó).
     finish(): TokenUsage | undefined {

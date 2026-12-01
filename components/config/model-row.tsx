@@ -5,6 +5,7 @@ import { PlusIcon, SaveIcon, Trash2Icon } from "lucide-react"
 
 import { deleteModel, saveModel } from "@/app/config/actions"
 import { useLang } from "@/components/LangProvider"
+import { useConfirm } from "@/hooks/use-confirm"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useFormAction } from "@/hooks/use-form-action"
@@ -21,15 +22,16 @@ export const MODEL_GRID =
 // Una fila editable por modelo; sin `model` es la fila para añadir uno nuevo.
 export function ModelRow({ providerId, model }: ModelRowProps) {
   const { t } = useLang()
+  const confirm = useConfirm()
   const { state, pending, formRef, onSubmit } = useFormAction(saveModel)
   const [removing, startRemove] = useTransition()
 
-  function remove() {
+  async function remove() {
     if (!model) return
     if (
-      !window.confirm(
+      !(await confirm(
         t("config.models.delete_confirm", { name: model.displayName })
-      )
+      ))
     ) {
       return
     }

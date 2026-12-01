@@ -30,6 +30,8 @@ export interface ModelStats {
   id: string
   name: string
   requests: number
+  errors: number
+  avgLatencyMs: number | null
   inputTokens: number
   outputTokens: number
   cost: number
@@ -98,15 +100,19 @@ const emptyPoint = (date: string): DailyPoint => ({
   cost: 0,
 })
 
+// Inicio (00:00 local) del rango; undefined = sin límite ("all").
+export function rangeStart(range: RangeId, now = new Date()): Date | undefined {
+  const rangeDays = RANGES.find((item) => item.id === range)?.days ?? null
+  if (!rangeDays) return undefined
+  const since = addDays(now, -(rangeDays - 1))
+  return new Date(since.getFullYear(), since.getMonth(), since.getDate())
+}
+
 export async function getResults(range: RangeId): Promise<ResultsData> {
   await connection() // siempre datos frescos, nunca prerenderizados
 
   const now = new Date()
-  const rangeDays = RANGES.find((item) => item.id === range)?.days ?? null
-  const since = rangeDays ? addDays(now, -(rangeDays - 1)) : undefined
-  const sinceStart = since
-    ? new Date(since.getFullYear(), since.getMonth(), since.getDate())
-    : undefined
+  const sinceStart = rangeStart(range, now)
 
   const [providers, records] = await Promise.all([
     db.provider.findMany({
@@ -142,6 +148,7 @@ export async function getResults(range: RangeId): Promise<ResultsData> {
       provider: ProviderStats
       daily: Map<string, DailyPoint>
       models: Map<string, ModelStats>
+      modelLatency: Map<string, { sum: number; count: number }>
       latencySum: number
       latencyCount: number
     }
@@ -172,12 +179,15 @@ export async function getResults(range: RangeId): Promise<ResultsData> {
             id: model.id,
             name: model.displayName,
             requests: 0,
+            errors: 0,
+            avgLatencyMs: null,
             inputTokens: 0,
             outputTokens: 0,
             cost: 0,
           },
         ])
       ),
+      modelLatency: new Map(),
       latencySum: 0,
       latencyCount: 0,
     })
@@ -215,6 +225,13 @@ export async function getResults(range: RangeId): Promise<ResultsData> {
     const model = entry.models.get(record.modelId)
     if (model) {
       model.requests += 1
+      if (record.status === "error") model.errors += 1
+      if (record.status === "success" && record.latencyMs !== null) {
+        const latency = entry.modelLatency.get(record.modelId) ?? { sum: 0, count: 0 }
+        latency.sum += record.latencyMs
+        latency.count += 1
+        entry.modelLatency.set(record.modelId, latency)
+      }
       model.inputTokens += record.inputTokens
       model.outputTokens += record.outputTokens
       model.cost += record.totalCost
@@ -227,7 +244,15 @@ export async function getResults(range: RangeId): Promise<ResultsData> {
       ? entry.latencySum / entry.latencyCount
       : null,
     daily: days.map((date) => entry.daily.get(date) ?? emptyPoint(date)),
-    models: [...entry.models.values()].sort((a, b) => b.cost - a.cost),
+    models: [...entry.models.values()]
+      .map((model) => {
+        const latency = entry.modelLatency.get(model.id)
+        return {
+          ...model,
+          avgLatencyMs: latency ? latency.sum / latency.count : null,
+        }
+      })
+      .sort((a, b) => b.cost - a.cost),
   }))
 
   return {
@@ -243,4 +268,29 @@ export async function getResults(range: RangeId): Promise<ResultsData> {
     },
     providers: result,
   }
+}
+
+export interface ReportSummary {
+  id: string
+  name: string
+  range: RangeId
+  createdAt: string
+  requests: number
+  cost: number
+}
+
+export async function listReports(): Promise<ReportSummary[]> {
+  await connection()
+  const rows = await db.report.findMany({ orderBy: { createdAt: "desc" } })
+  return rows.map((row) => {
+    const totals = (row.data as unknown as ResultsData | null)?.totals
+    return {
+      id: row.id,
+      name: row.name,
+      range: parseRange(row.range),
+      createdAt: row.createdAt.toISOString(),
+      requests: totals?.requests ?? 0,
+      cost: totals?.cost ?? 0,
+    }
+  })
 }

@@ -1,6 +1,7 @@
 allowBuilds:
   '@prisma/engines': true
-  better-sqlite3: true
+  better-sqlite3: false
+  core-js: false
   esbuild: false
   prisma: true
   sharp: false

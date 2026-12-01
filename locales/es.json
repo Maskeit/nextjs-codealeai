@@ -9,7 +9,6 @@
     "new_chat_title": "Nuevo chat",
     "delete_chat": "Eliminar chat: {title}",
     "delete_chat_confirm": "¿Eliminar \"{title}\" y todo su historial?",
-    "brand": "Codeale AI",
     "advice": "Aviso de uso"
   },
   "chat": {
@@ -30,7 +29,8 @@
     "send": "Enviar mensaje",
     "generating": "Generando respuesta",
     "no_models_banner": "No hay modelos disponibles: agrega la clave API de un proveedor.",
-    "configure": "Configurar"
+    "configure": "Configurar",
+    "token_estimate": "≈ {count} tokens de entrada"
   },
   "config": {
     "title": "Configuración",
@@ -46,6 +46,7 @@
       "name": "Nombre",
       "protocol": "Protocolo",
       "protocol_openai": "OpenAI (chat/completions)",
+      "protocol_openai_responses": "OpenAI (responses)",
       "protocol_anthropic": "Anthropic (messages)",
       "base_url": "Base URL",
       "base_url_placeholder": "https://api.ejemplo.com/v1",
@@ -105,7 +106,21 @@
       "model_duplicate": "Ese modelo ya existe en el proveedor.",
       "model_save_failed": "No se pudo guardar el modelo.",
       "model_saved": "Modelo guardado.",
-      "model_added": "Modelo añadido."
+      "model_added": "Modelo añadido.",
+      "import_empty": "Elige al menos un modelo.",
+      "models_imported": "Modelos importados."
+    },
+    "tools": {
+      "import_models": "Importar modelos",
+      "import_hint": "{count} modelos disponibles para agregar",
+      "import_none": "No hay modelos nuevos para importar.",
+      "import_selected": "Agregar {count}",
+      "select_all": "Seleccionar todos",
+      "select_none": "Quitar selección",
+      "cancel": "Cancelar",
+      "balance": "Saldo",
+      "balance_unknown": "Sin dato",
+      "balance_unsupported": "Este proveedor no expone su saldo."
     }
   },
   "results": {
@@ -171,6 +186,50 @@
       "col_input": "Entrada",
       "col_output": "Salida",
       "col_cost": "Costo"
+    },
+    "actions": {
+      "export": "Exportar",
+      "export_pdf": "Reporte PDF",
+      "export_csv": "Tabla CSV",
+      "export_json": "Datos JSON",
+      "save_report": "Guardar reporte",
+      "report_name": "Nombre del reporte",
+      "save": "Guardar",
+      "clear": "Limpiar",
+      "clear_range": "Borrar historial de {range}",
+      "clear_all": "Borrar todo el historial",
+      "clear_range_confirm": "¿Borrar el historial de uso de {range}? Los reportes guardados no se afectan.",
+      "clear_all_confirm": "¿Borrar TODO el historial de uso? Los reportes guardados no se afectan.",
+      "clear_confirm_button": "Borrar"
+    },
+    "reports": {
+      "title": "Reportes guardados",
+      "description": "Copias de los resultados que se conservan aunque limpies el historial.",
+      "empty": "Aún no hay reportes. Usa \"Guardar reporte\" para conservar los resultados actuales.",
+      "summary": "{requests} peticiones · {cost}",
+      "delete": "Eliminar reporte: {name}",
+      "delete_confirm": "¿Eliminar el reporte \"{name}\"?"
+    },
+    "pdf": {
+      "range": "Rango",
+      "generated": "Generado",
+      "totals": "Totales",
+      "metric": "Métrica",
+      "value": "Valor",
+      "models": "Comparativa entre modelos",
+      "cost_per_request": "Costo/pet."
+    },
+    "messages": {
+      "exported": "Exportación lista.",
+      "export_failed": "No se pudo exportar.",
+      "cleared": "Historial borrado ({count} registros).",
+      "clear_failed": "No se pudo borrar el historial.",
+      "report_saved": "Reporte guardado.",
+      "report_empty": "No hay peticiones en este rango para guardar.",
+      "report_name_required": "Escribe un nombre para el reporte.",
+      "report_save_failed": "No se pudo guardar el reporte.",
+      "report_deleted": "Reporte eliminado.",
+      "report_delete_failed": "No se pudo eliminar el reporte."
     }
   },
   "errors": {
@@ -191,7 +250,20 @@
     "invalid_model_config": "La configuración del modelo no es válida.",
     "connect_failed": "No se pudo conectar con el proveedor del modelo.",
     "api_key_rejected": "La API rechazó la clave. Verifica que sea válida y tenga créditos.",
-    "unexpected": "Ocurrió un error inesperado al solicitar la respuesta."
+    "unexpected": "Ocurrió un error inesperado al solicitar la respuesta.",
+    "bad_request": "El proveedor rechazó la solicitud por datos inválidos.",
+    "model_not_found_upstream": "El proveedor no reconoce el modelo. Revisa el ID del modelo en Configuración.",
+    "endpoint_not_found": "El proveedor no tiene este endpoint. Revisa la Base URL y el protocolo.",
+    "unsupported_endpoint": "Este proveedor no soporta esta función.",
+    "insufficient_balance": "Saldo insuficiente en la cuenta del proveedor.",
+    "rate_limited": "Límite de peticiones alcanzado. Intenta de nuevo en unos segundos.",
+    "timeout": "El proveedor tardó demasiado en responder.",
+    "payload_too_large": "La solicitud es demasiado grande para el proveedor.",
+    "provider_unavailable": "El proveedor no está disponible en este momento. Intenta más tarde.",
+    "dns_failed": "No se encontró el dominio del proveedor. Revisa la Base URL.",
+    "tls_error": "Falló la conexión segura (TLS) con el proveedor.",
+    "provider_not_found": "El proveedor ya no existe.",
+    "report_not_found": "El reporte ya no existe."
   },
   "settings": {
     "language": "Idioma",
@@ -214,7 +286,7 @@
     },
     "purpose": {
       "title": "Para qué sirve esta app",
-      "body": "Codeale AI es una herramienta para probar y comparar distintas APIs, API keys y modelos lado a lado: sus respuestas, latencia, uso de tokens y costo."
+      "body": "{brand} es una herramienta para probar y comparar distintas APIs, API keys y modelos lado a lado: sus respuestas, latencia, uso de tokens y costo."
     },
     "not_a_chat": {
       "title": "No es un chat de propósito general",
@@ -231,5 +303,9 @@
       "title": "Tu responsabilidad",
       "body": "Cada proveedor factura las solicitudes a tu propia cuenta. Usa claves con límite de gasto siempre que sea posible y elimínalas cuando ya no las necesites."
     }
+  },
+  "common": {
+    "confirm": "Confirmar",
+    "cancel": "Cancelar"
   }
 }

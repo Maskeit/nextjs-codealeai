@@ -1,4 +1,4 @@
-name: Build codeale-ai image
+name: Build Docker image
 
 on:
   push:
@@ -13,6 +13,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # Opcional: marca del cliente. Guarda un .tar.gz de la carpeta brand/
+      # codificado en base64 en el secret BRAND_ARCHIVE. Sin él se usa la marca genérica.
+      - name: Restore brand
+        env:
+          BRAND_ARCHIVE: ${{ secrets.BRAND_ARCHIVE }}
+        if: ${{ env.BRAND_ARCHIVE != '' }}
+        run: echo "$BRAND_ARCHIVE" | base64 -d | tar -xz
+
+      - name: Image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       - name: Login to GHCR
         uses: docker/login-action@v3
@@ -29,5 +41,5 @@ jobs:
           build-args: |
             NEXT_PUBLIC_SITE_URL=${{ secrets.NEXT_PUBLIC_SITE_URL }}
           tags: |
-            ghcr.io/maskeit/codeale-ai:latest
-            ghcr.io/maskeit/codeale-ai:${{ github.sha }}
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:${{ github.sha }}

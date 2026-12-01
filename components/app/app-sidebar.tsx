@@ -3,8 +3,6 @@
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
-import logo1 from "/public/codeale-logo-b.svg"
-import logo2 from "/public/codeale-logo-n.svg"
 import {
   ChartColumnIcon,
   InfoIcon,
@@ -28,6 +26,8 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { useLang } from "@/components/LangProvider"
+import { useConfirm } from "@/hooks/use-confirm"
+import { brand } from "@/lib/brand"
 import { getChatTitle, useChatStore } from "@/lib/chat-store"
 
 const navigation = [
@@ -41,6 +41,7 @@ export function AppSidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const { t } = useLang()
+  const confirm = useConfirm()
   const { state, hydrated, createChat, selectChat, deleteChat } = useChatStore()
 
   function openNewChat() {
@@ -48,8 +49,8 @@ export function AppSidebar() {
     if (pathname !== "/") router.push("/")
   }
 
-  function removeChat(chatId: string, title: string) {
-    if (window.confirm(t("nav.delete_chat_confirm", { title }))) {
+  async function removeChat(chatId: string, title: string) {
+    if (await confirm(t("nav.delete_chat_confirm", { title }))) {
       deleteChat(chatId)
     }
   }
@@ -61,18 +62,24 @@ export function AppSidebar() {
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg text-sidebar-primary-foreground">
             {/* Negro en modo claro, blanco en modo oscuro (clase "dark" de ThemeProvider) */}
             <Image
-              src={logo2}
-              alt={t("nav.brand")}
+              src={brand.logo.light}
+              alt={brand.name}
+              width={32}
+              height={32}
+              unoptimized
               className="size-8 object-contain dark:hidden"
             />
             <Image
-              src={logo1}
-              alt={t("nav.brand")}
+              src={brand.logo.dark}
+              alt={brand.name}
+              width={32}
+              height={32}
+              unoptimized
               className="hidden size-8 object-contain dark:block"
             />
           </div>
           <span className="text-sm font-semibold group-data-[collapsible=icon]:hidden">
-            {t("nav.brand")}
+            {brand.name}
           </span>
         </div>
       </SidebarHeader>

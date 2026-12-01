@@ -10,6 +10,7 @@ import {
 } from "@/app/config/actions"
 import { useLang } from "@/components/LangProvider"
 import { MODEL_GRID, ModelRow } from "@/components/config/model-row"
+import { ImportModels, ProviderBalance } from "@/components/config/provider-tools"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,22 +31,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useConfirm } from "@/hooks/use-confirm"
 import { useFormAction } from "@/hooks/use-form-action"
 import type { ProviderView } from "@/lib/providers"
 
 // Sin `provider` el formulario crea uno nuevo.
 export function ProviderCard({ provider }: { provider?: ProviderView }) {
   const { t } = useLang()
+  const confirm = useConfirm()
   const { state, pending, formRef, onSubmit } = useFormAction(saveProvider)
   const [showKey, setShowKey] = useState(false)
   const [busy, startAction] = useTransition()
 
-  function removeProvider() {
+  async function removeProvider() {
     if (!provider) return
     if (
-      !window.confirm(
+      !(await confirm(
         t("config.provider.delete_confirm", { name: provider.name })
-      )
+      ))
     ) {
       return
     }
@@ -95,6 +98,9 @@ export function ProviderCard({ provider }: { provider?: ProviderView }) {
                 <SelectContent>
                   <SelectItem value="openai">
                     {t("config.provider.protocol_openai")}
+                  </SelectItem>
+                  <SelectItem value="openai-responses">
+                    {t("config.provider.protocol_openai_responses")}
                   </SelectItem>
                   <SelectItem value="anthropic">
                     {t("config.provider.protocol_anthropic")}
@@ -232,6 +238,7 @@ export function ProviderCard({ provider }: { provider?: ProviderView }) {
               ))}
               <ModelRow providerId={provider.id} />
             </div>
+            <ImportModels provider={provider} />
           </section>
         )}
       </CardContent>
@@ -263,6 +270,7 @@ export function ProviderCard({ provider }: { provider?: ProviderView }) {
             >
               {t("config.provider.clear_key")}
             </Button>
+            <ProviderBalance provider={provider} />
           </div>
           <Button
             type="button"

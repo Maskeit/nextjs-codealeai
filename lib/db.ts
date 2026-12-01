@@ -1,16 +1,21 @@
 // Solo servidor: route handlers, server components y server actions.
-// No importar desde componentes "use client" (contiene acceso a SQLite y API keys).
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaClient } from "@/lib/generated/prisma/client";
+// No importar desde componentes "use client" (contiene acceso a la base y API keys).
+import type { PrismaClient } from "@/lib/generated/prisma/client"
+import { createPrismaClient } from "@/lib/prisma-client"
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient }
 
-function createClient() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL no está definida (revisa .env)");
-  return new PrismaClient({ adapter: new PrismaBetterSqlite3({ url }) });
+// Se crea en la primera consulta, no al importar: así `next build` funciona
+// sin DATABASE_URL (en Docker la base solo existe al ejecutar el contenedor).
+function getClient(): PrismaClient {
+  if (!globalForPrisma.prisma) globalForPrisma.prisma = createPrismaClient()
+  return globalForPrisma.prisma
 }
 
-export const db = globalForPrisma.prisma ?? createClient();
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
+export const db = new Proxy({} as PrismaClient, {
+  get(_target, property) {
+    const client = getClient()
+    const value: unknown = Reflect.get(client, property, client)
+    return typeof value === "function" ? value.bind(client) : value
+  },
+})
