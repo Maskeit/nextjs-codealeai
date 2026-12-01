@@ -89,3 +89,18 @@ model Report {
 
   @@index([createdAt])
 }
+
+// Usuarios con acceso (lista blanca): no hay registro público; se crean a mano con
+// `pnpm users create` o con ADMIN_EMAIL/ADMIN_PASSWORD en el primer arranque.
+// isActive = false revoca el acceso de inmediato aunque la sesión no haya caducado.
+model User {
+  id           String    @id @default(cuid())
+  // Siempre en minúsculas
+  email        String    @unique
+  // scrypt: "scrypt$N$r$p$salt$hash" (ver lib/auth/password.ts)
+  passwordHash String
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}

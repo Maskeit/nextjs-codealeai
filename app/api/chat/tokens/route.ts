@@ -3,6 +3,7 @@
 // - openai (Kimi/Moonshot y compatibles): POST /tokenizers/estimate-token-count
 // - openai-responses:                     POST /responses/input_tokens
 // - anthropic:                            POST /messages/count_tokens
+import { requireApiUser } from "@/lib/auth/session"
 import { errorResponse, UpstreamError } from "@/lib/upstream/errors"
 import { upstreamJson } from "@/lib/upstream/fetch"
 import { buildEndpoint, getModelContext } from "@/lib/upstream/provider"
@@ -27,6 +28,7 @@ function readCount(payload: unknown): number {
 
 export async function POST(request: Request) {
   try {
+    await requireApiUser()
     const body = parseChatRequest(await request.json().catch(() => undefined))
     if (!body) throw new UpstreamError("missing_data", 400)
 

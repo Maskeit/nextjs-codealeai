@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { isProtocol } from "@/lib/protocols"
 
@@ -52,6 +53,7 @@ export async function saveProvider(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  await requireUser()
   const id = text(formData, "id")
   const name = text(formData, "name")
   const protocol = text(formData, "protocol")
@@ -122,16 +124,19 @@ export async function saveProvider(
 }
 
 export async function setProviderActive(id: string, isActive: boolean) {
+  await requireUser()
   await db.provider.update({ where: { id }, data: { isActive } })
   refresh()
 }
 
 export async function clearProviderKey(id: string) {
+  await requireUser()
   await db.provider.update({ where: { id }, data: { apiKey: null } })
   refresh()
 }
 
 export async function deleteProvider(id: string) {
+  await requireUser()
   await db.provider.delete({ where: { id } })
   refresh()
 }
@@ -140,6 +145,7 @@ export async function saveModel(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  await requireUser()
   const id = text(formData, "id")
   const providerId = text(formData, "providerId")
   const apiModelId = text(formData, "apiModelId")
@@ -171,6 +177,7 @@ export async function saveModel(
 }
 
 export async function deleteModel(id: string) {
+  await requireUser()
   await db.model.delete({ where: { id } })
   refresh()
 }
@@ -180,6 +187,7 @@ export async function importModels(
   providerId: string,
   models: { apiModelId: string; displayName: string }[]
 ): Promise<ActionState> {
+  await requireUser()
   const data = models
     .map((model) => ({
       providerId,

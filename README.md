@@ -17,6 +17,28 @@ Este repositorio es el **core**. No contiene ninguna marca: cada instalación de
 
 Los datos viven en tu propia base PostgreSQL: API keys, proveedores, modelos e historial de uso (solo métricas, nunca el contenido de los mensajes). Los chats se guardan en el `localStorage` del navegador. Las claves solo se usan en el servidor para llamar al proveedor y nunca vuelven al navegador.
 
+## Autenticación
+
+El acceso es por **lista blanca**: no hay registro público. Las cuentas las crea un administrador.
+
+- **Activada por defecto.** Exige `AUTH_SECRET` (mínimo 32 caracteres, `openssl rand -base64 32`). Sin ella la app responde 500 con el motivo en el log: falla cerrada.
+- **Solo para desarrollo local:** `AUTH_DISABLED=true` desactiva el login (no lo uses en un servidor público).
+- Sesión en una cookie `HttpOnly` firmada (7 días). Las contraseñas se guardan con scrypt. Tras 5 intentos fallidos por correo se bloquea 15 minutos.
+- La protección va en capas: `proxy.ts` (firma de la cookie) y, en cada lectura de datos, acción y route handler, `requireUser()` / `requireApiUser()` de `lib/auth/session.ts`, que además comprueba que el usuario siga activo.
+
+### Gestionar usuarios
+
+```bash
+pnpm users create tu@correo.com    # pide la contraseña (mínimo 12 caracteres)
+pnpm users passwd tu@correo.com
+pnpm users disable tu@correo.com   # revoca el acceso al instante
+pnpm users enable tu@correo.com
+pnpm users delete tu@correo.com
+pnpm users list
+```
+
+En Docker/Coolify, sin terminal: define `ADMIN_EMAIL` y `ADMIN_PASSWORD` en el primer arranque. El seed crea esa cuenta solo si no existe (nunca pisa una contraseña); después quita `ADMIN_PASSWORD` del entorno. Con una terminal del contenedor también sirve `pnpm users create <email>`.
+
 ## Instalación local
 
 ### Requisitos
@@ -34,13 +56,14 @@ cd nextjs-codealeai
 pnpm install
 
 # 2. Variables de entorno
-cp .env.example .env
+cp .env.example .env        # y define AUTH_SECRET (o AUTH_DISABLED=true en local)
 
 # 3. Base de datos
 docker compose up -d postgres   # o usa tu propio PostgreSQL y ajusta DATABASE_URL
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
+pnpm users create tu@correo.com   # no hace falta con AUTH_DISABLED=true
 
 # 4. Desarrollo
 pnpm dev
@@ -104,11 +127,14 @@ Los errores siempre tienen la forma `{ error: { code, message, status, params?, 
 | `pnpm db:migrate` | Crea y aplica migraciones (desarrollo) |
 | `pnpm db:seed` | Carga proveedores y modelos de ejemplo (no pisa tus claves ni precios) |
 | `pnpm db:studio` | Abre Prisma Studio |
+| `pnpm users <cmd>` | Gestiona usuarios (create, passwd, enable, disable, delete, list) |
 | `pnpm exec prisma migrate reset` | Reset completo: borra todo, rehace las tablas y corre el seed |
 
 ## Problemas comunes
 
 - **`DATABASE_URL no está definida`:** copia `.env.example` a `.env`.
+- **Error 500 con `AUTH_SECRET no está definida`:** define `AUTH_SECRET` en `.env` (o `AUTH_DISABLED=true` solo en local).
+- **Entro bien pero me devuelve al login:** sirves la app por http fuera de `localhost`; pon `AUTH_COOKIE_SECURE=false` o usa https.
 - **No conecta a la base:** comprueba que Postgres esté corriendo (`docker compose ps`).
 - **No aparecen modelos en el chat:** agrega la API key de un proveedor en `/config` o usa "Importar modelos".
 - **Costos en 0:** los precios por millón de tokens se rellenan a mano en `/config`.

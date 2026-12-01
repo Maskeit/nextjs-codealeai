@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import type { Prisma } from "@/lib/generated/prisma/client"
 import { getResults, parseRange, rangeStart } from "@/lib/results"
@@ -21,6 +22,7 @@ function refresh() {
 // Borra el historial de uso. "range" = solo el rango pedido; "all" = todo.
 // Los reportes guardados no se tocan: son una copia independiente.
 export async function clearResults(rangeId: string, scope: "range" | "all"): Promise<ResultsActionState> {
+  await requireUser()
   try {
     const since = scope === "range" ? rangeStart(parseRange(rangeId)) : undefined
     const { count } = await db.usageRecord.deleteMany({
@@ -36,6 +38,7 @@ export async function clearResults(rangeId: string, scope: "range" | "all"): Pro
 
 // Guarda una foto de los resultados del rango actual (sin API keys).
 export async function saveReport(rangeId: string, name: string): Promise<ResultsActionState> {
+  await requireUser()
   const range = parseRange(rangeId)
   const title = name.trim().slice(0, 120)
   if (!title) return fail("report_name_required")
@@ -56,6 +59,7 @@ export async function saveReport(rangeId: string, name: string): Promise<Results
 }
 
 export async function deleteReport(id: string): Promise<ResultsActionState> {
+  await requireUser()
   try {
     await db.report.delete({ where: { id } })
     refresh()

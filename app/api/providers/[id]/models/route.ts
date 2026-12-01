@@ -1,5 +1,6 @@
 // GET /api/providers/:id/models -> modelos que ofrece el proveedor (GET /models).
 import type { RemoteModel } from "@/lib/provider-api"
+import { requireApiUser } from "@/lib/auth/session"
 import { errorResponse, UpstreamError } from "@/lib/upstream/errors"
 import { upstreamJson } from "@/lib/upstream/fetch"
 import { buildEndpoint, getProviderContext } from "@/lib/upstream/provider"
@@ -23,6 +24,7 @@ function normalize(payload: unknown): RemoteModel[] {
 
 export async function GET(request: Request, ctx: RouteContext<"/api/providers/[id]/models">) {
   try {
+    await requireApiUser()
     const { id } = await ctx.params
     const { provider, protocol, headers } = await getProviderContext(id)
     const url = new URL(buildEndpoint(provider.baseUrl, "/models"))

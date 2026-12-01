@@ -37,7 +37,7 @@ const navigation = [
   { href: "/advice", labelKey: "nav.advice", icon: InfoIcon },
 ]
 
-export function AppSidebar() {
+export function AppSidebar({ footer }: { footer?: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const { t } = useLang()
@@ -139,7 +139,7 @@ export function AppSidebar() {
           </SidebarGroup>
         )}
       </SidebarContent>
-      <SidebarFooter />
+      <SidebarFooter>{footer}</SidebarFooter>
     </Sidebar>
   )
 }

@@ -2,6 +2,7 @@
 // Idempotente: no pisa API keys, precios ni cambios que hayas hecho en /config.
 // Los precios quedan en 0: rellénalos en /config para ver costos reales.
 import "dotenv/config"
+import { checkPasswordPolicy, hashPassword } from "../lib/auth/password"
 import { createPrismaClient } from "../lib/prisma-client"
 
 const db = createPrismaClient()
@@ -83,6 +84,31 @@ async function main() {
     }
   }
   console.log(`Seed listo: ${providers.length} proveedores.`)
+  await bootstrapAdmin()
+}
+
+// Primer usuario sin necesidad de terminal: define ADMIN_EMAIL y ADMIN_PASSWORD en el
+// primer arranque. Solo crea la cuenta si no existe (nunca pisa una contraseña) y
+// conviene quitar ADMIN_PASSWORD del entorno después.
+async function bootstrapAdmin() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  const password = process.env.ADMIN_PASSWORD
+  if (!email && !password) return
+  if (!email || !password) {
+    console.warn("Usuario inicial omitido: define ADMIN_EMAIL y ADMIN_PASSWORD a la vez.")
+    return
+  }
+  const problem = checkPasswordPolicy(password)
+  if (problem) {
+    console.warn(`Usuario inicial omitido: ${problem}`)
+    return
+  }
+  if (await db.user.findUnique({ where: { email } })) {
+    console.log(`Usuario inicial: ${email} ya existe, no se modifica.`)
+    return
+  }
+  await db.user.create({ data: { email, passwordHash: await hashPassword(password) } })
+  console.log(`Usuario inicial creado: ${email}`)
 }
 
 main()

@@ -1,4 +1,5 @@
 import type { ModelMessage } from "@/lib/model-api"
+import { requireApiUser } from "@/lib/auth/session"
 import { errorResponse, fromUpstreamResponse, UpstreamError } from "@/lib/upstream/errors"
 import { ClientAbortError, upstreamFetch } from "@/lib/upstream/fetch"
 import { buildEndpoint, getModelContext, type ModelContext } from "@/lib/upstream/provider"
@@ -140,6 +141,12 @@ function trackUsage(
 }
 
 export async function POST(request: Request) {
+  try {
+    await requireApiUser()
+  } catch (error) {
+    return errorResponse(error)
+  }
+
   let body: unknown
   try {
     body = await request.json()

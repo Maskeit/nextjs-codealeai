@@ -2,6 +2,7 @@
 // para el dashboard de /results.
 import { connection } from "next/server"
 
+import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 
 export const RANGES = [
@@ -110,6 +111,7 @@ export function rangeStart(range: RangeId, now = new Date()): Date | undefined {
 
 export async function getResults(range: RangeId): Promise<ResultsData> {
   await connection() // siempre datos frescos, nunca prerenderizados
+  await requireUser()
 
   const now = new Date()
   const sinceStart = rangeStart(range, now)
@@ -281,6 +283,7 @@ export interface ReportSummary {
 
 export async function listReports(): Promise<ReportSummary[]> {
   await connection()
+  await requireUser()
   const rows = await db.report.findMany({ orderBy: { createdAt: "desc" } })
   return rows.map((row) => {
     const totals = (row.data as unknown as ResultsData | null)?.totals

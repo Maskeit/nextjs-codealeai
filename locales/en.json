@@ -263,7 +263,8 @@
     "dns_failed": "The provider domain could not be found. Check the Base URL.",
     "tls_error": "The secure (TLS) connection to the provider failed.",
     "provider_not_found": "The provider no longer exists.",
-    "report_not_found": "The report no longer exists."
+    "report_not_found": "The report no longer exists.",
+    "unauthorized": "Your session has expired. Sign in again."
   },
   "settings": {
     "language": "Language",
@@ -307,5 +308,21 @@
   "common": {
     "confirm": "Confirm",
     "cancel": "Cancel"
+  },
+  "auth": {
+    "title": "Sign in to {brand}",
+    "description": "Sign in with your account to continue.",
+    "email": "Email",
+    "email_placeholder": "you@example.com",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "no_signup": "Access is by invitation only. Ask the administrator for an account.",
+    "logout": "Sign out",
+    "errors": {
+      "missing_fields": "Enter your email and password.",
+      "invalid_credentials": "Incorrect email or password.",
+      "too_many_attempts": "Too many attempts. Try again in {minutes} min."
+    }
   }
 }

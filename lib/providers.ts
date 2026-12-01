@@ -2,6 +2,7 @@
 // Nunca devuelve la API key completa: solo si existe y sus últimos 4 caracteres.
 import { connection } from "next/server"
 
+import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import type { ChatModelOption } from "@/lib/model-api"
 import { toProtocol, type ModelProtocol } from "@/lib/protocols"
@@ -32,6 +33,7 @@ export interface ProviderView {
 
 export async function listProviders(): Promise<ProviderView[]> {
   await connection() // datos por petición, nunca prerenderizados
+  await requireUser()
   const rows = await db.provider.findMany({
     orderBy: { createdAt: "asc" },
     include: { models: { orderBy: { createdAt: "asc" } } },
@@ -63,6 +65,7 @@ export async function listProviders(): Promise<ProviderView[]> {
 // Modelos disponibles en el chat: proveedor activo y con clave guardada.
 export async function listChatModels(): Promise<ChatModelOption[]> {
   await connection()
+  await requireUser()
   const rows = await db.model.findMany({
     where: { provider: { isActive: true, apiKey: { not: null } } },
     orderBy: [{ provider: { createdAt: "asc" } }, { createdAt: "asc" }],

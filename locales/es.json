@@ -263,7 +263,8 @@
     "dns_failed": "No se encontró el dominio del proveedor. Revisa la Base URL.",
     "tls_error": "Falló la conexión segura (TLS) con el proveedor.",
     "provider_not_found": "El proveedor ya no existe.",
-    "report_not_found": "El reporte ya no existe."
+    "report_not_found": "El reporte ya no existe.",
+    "unauthorized": "Tu sesión ha caducado. Inicia sesión de nuevo."
   },
   "settings": {
     "language": "Idioma",
@@ -307,5 +308,21 @@
   "common": {
     "confirm": "Confirmar",
     "cancel": "Cancelar"
+  },
+  "auth": {
+    "title": "Acceso a {brand}",
+    "description": "Inicia sesión con tu cuenta para continuar.",
+    "email": "Correo electrónico",
+    "email_placeholder": "tu@correo.com",
+    "password": "Contraseña",
+    "submit": "Iniciar sesión",
+    "submitting": "Entrando…",
+    "no_signup": "El acceso es solo por invitación. Pide una cuenta al administrador.",
+    "logout": "Cerrar sesión",
+    "errors": {
+      "missing_fields": "Escribe tu correo y tu contraseña.",
+      "invalid_credentials": "Correo o contraseña incorrectos.",
+      "too_many_attempts": "Demasiados intentos. Vuelve a intentarlo en {minutes} min."
+    }
   }
 }

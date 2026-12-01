@@ -1,6 +1,7 @@
 // GET /api/providers/:id/balance -> saldo de la cuenta (GET /users/me/balance).
 // Si el proveedor no tiene ese endpoint responde 404 { code: "unsupported_endpoint" }.
 import type { BalanceView } from "@/lib/provider-api"
+import { requireApiUser } from "@/lib/auth/session"
 import { errorResponse, UpstreamError } from "@/lib/upstream/errors"
 import { upstreamJson } from "@/lib/upstream/fetch"
 import { buildEndpoint, getProviderContext } from "@/lib/upstream/provider"
@@ -37,6 +38,7 @@ function normalize(payload: unknown): BalanceView {
 
 export async function GET(request: Request, ctx: RouteContext<"/api/providers/[id]/balance">) {
   try {
+    await requireApiUser()
     const { id } = await ctx.params
     const { provider, protocol, headers } = await getProviderContext(id)
     if (protocol === "anthropic") throw new UpstreamError("unsupported_endpoint", 404)

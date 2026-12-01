@@ -26,6 +26,11 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/aiplayground?schema=public
+      # Cámbialo: openssl rand -base64 32 (y define ADMIN_EMAIL/ADMIN_PASSWORD para el primer usuario)
+      AUTH_SECRET: ${AUTH_SECRET:?define AUTH_SECRET en tu .env}
+      AUTH_COOKIE_SECURE: "false"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
       - "3000:3000"
 
