@@ -1,6 +1,7 @@
 import axios from "axios"
 
 import type { ModelProtocol } from "@/lib/protocols"
+import type { ReasoningEffort } from "@/lib/reasoning"
 
 export type { ModelProtocol } from "@/lib/protocols"
 
@@ -11,6 +12,7 @@ export interface ChatModelOption {
   providerId: string
   providerName: string
   protocol: ModelProtocol
+  supportsReasoningEffort: boolean
 }
 
 export interface ModelMessage {
@@ -22,8 +24,11 @@ interface StreamModelOptions {
   protocol: ModelProtocol
   modelId: string
   messages: ModelMessage[]
+  effort?: ReasoningEffort
   signal: AbortSignal
   onToken: (token: string) => void
+  // Resumen del razonamiento del modelo (no cuenta como respuesta)
+  onReasoning?: (token: string) => void
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -74,6 +79,38 @@ function getTextDelta(protocol: ModelProtocol, value: unknown): string {
   }
 
   return ""
+}
+
+// Texto de razonamiento ("hilo de pensamiento") de un evento del stream.
+function getReasoningDelta(protocol: ModelProtocol, value: unknown): string {
+  if (!isRecord(value)) return ""
+
+  // Anthropic: { type: "content_block_delta", delta: { type: "thinking_delta", thinking } }
+  if (
+    protocol === "anthropic" &&
+    value.type === "content_block_delta" &&
+    isRecord(value.delta) &&
+    typeof value.delta.thinking === "string"
+  ) {
+    return value.delta.thinking
+  }
+
+  // Responses API
+  if (
+    value.type === "response.reasoning_summary_text.delta" ||
+    value.type === "response.reasoning_text.delta"
+  ) {
+    return typeof value.delta === "string" ? value.delta : ""
+  }
+
+  // Chat completions: delta.reasoning_content (Kimi, DeepSeek, Qwen) o delta.reasoning (OpenRouter)
+  const choices = value.choices
+  if (!Array.isArray(choices) || !isRecord(choices[0]) || !isRecord(choices[0].delta)) {
+    return ""
+  }
+  const { reasoning_content, reasoning } = choices[0].delta
+  if (typeof reasoning_content === "string") return reasoning_content
+  return typeof reasoning === "string" ? reasoning : ""
 }
 
 function getFullResponseText(protocol: ModelProtocol, value: unknown): string {
@@ -156,14 +193,17 @@ export async function streamModelResponse({
   protocol,
   modelId,
   messages,
+  effort,
   signal,
   onToken,
+  onReasoning,
 }: StreamModelOptions): Promise<void> {
   let buffer = ""
   let receivedLength = 0
   let receivedSseFrame = false
   let receivedDelta = false
   let parseError: Error | undefined
+  let incompleteReason: string | undefined
 
   function processLine(line: string) {
     if (!line.startsWith("data:")) {
@@ -191,6 +231,16 @@ export async function streamModelResponse({
       return
     }
 
+    // Responses API: el stream puede cortarse (p. ej. el razonamiento agotó max_output_tokens)
+    if (isRecord(payload) && payload.type === "response.incomplete" && isRecord(payload.response)) {
+      const details = payload.response.incomplete_details
+      incompleteReason =
+        isRecord(details) && typeof details.reason === "string" ? details.reason : "unknown"
+    }
+
+    const reasoning = getReasoningDelta(protocol, payload)
+    if (reasoning) onReasoning?.(reasoning)
+
     const token = getTextDelta(protocol, payload)
     if (token) {
       receivedDelta = true
@@ -210,7 +260,7 @@ export async function streamModelResponse({
 
   const response = await axios.post<string>(
     "/api/chat",
-    { modelId, messages },
+    { modelId, messages, ...(effort ? { effort } : {}) },
     {
       adapter: "xhr",
       headers: {
@@ -253,7 +303,11 @@ export async function streamModelResponse({
   }
 
   if (!receivedDelta) {
-    throw new ModelError("empty_response")
+    throw new ModelError(
+      "empty_response",
+      undefined,
+      incompleteReason ? `response.incomplete: ${incompleteReason}` : undefined
+    )
   }
 }
 

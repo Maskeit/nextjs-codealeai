@@ -29,6 +29,14 @@
     "send": "Send message",
     "generating": "Generating response",
     "no_models_banner": "No models available: add a provider's API key.",
+    "thinking": "Thinking…",
+    "thought": "Thought process",
+    "effort_label": "Reasoning effort",
+    "effort": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
     "configure": "Configure",
     "token_estimate": "≈ {count} input tokens"
   },
@@ -68,7 +76,8 @@
       "deactivate": "Deactivate",
       "clear_key": "Clear key",
       "delete": "Delete provider",
-      "delete_confirm": "Delete \"{name}\"? Its models and all its usage history will also be deleted."
+      "delete_confirm": "Delete \"{name}\"? Its models and all its usage history will also be deleted.",
+      "protocol_primary": "Primary protocol"
     },
     "models": {
       "title": "Models and pricing",
@@ -83,10 +92,17 @@
       "display_name_label": "Display name",
       "input_price_label": "Input price per million tokens",
       "output_price_label": "Output price per million tokens",
+      "col_reasoning": "Effort",
+      "reasoning_label": "Supports reasoning effort level (low/medium/high)",
       "save": "Save model",
       "add": "Add model",
       "delete": "Delete model",
-      "delete_confirm": "Delete \"{name}\"? Its usage history will also be deleted."
+      "delete_confirm": "Delete \"{name}\"? Its usage history will also be deleted.",
+      "col_protocol": "Protocol",
+      "protocol_label": "Model protocol",
+      "protocol_default": "Primary",
+      "extra_body_label": "Extra body parameters (JSON)",
+      "extra_body_placeholder": "Extra body parameters (JSON), e.g. {\"thinking\":{\"type\":\"disabled\"}}"
     },
     "messages": {
       "name_required": "Name is required.",
@@ -108,7 +124,13 @@
       "model_saved": "Model saved.",
       "model_added": "Model added.",
       "import_empty": "Choose at least one model.",
-      "models_imported": "Models imported."
+      "models_imported": "Models imported.",
+      "endpoint_saved": "Protocol saved.",
+      "endpoint_added": "Protocol added.",
+      "endpoint_duplicate": "That protocol is already configured.",
+      "endpoint_is_primary": "That is the primary protocol; configure it above.",
+      "endpoint_save_failed": "Could not save the protocol.",
+      "invalid_extra_body": "The extra parameters JSON is not valid (it must be an object)."
     },
     "tools": {
       "import_models": "Import models",
@@ -121,6 +143,19 @@
       "balance": "Balance",
       "balance_unknown": "No data",
       "balance_unsupported": "This provider does not expose its balance."
+    },
+    "protocols": {
+      "openai": "chat/completions",
+      "openai-responses": "responses",
+      "anthropic": "messages"
+    },
+    "endpoints": {
+      "title": "Other provider protocols",
+      "description": "If the provider offers more than one protocol, add each here with its own URL and authentication (e.g. Moonshot uses a different URL for messages). Then pick the protocol on each model.",
+      "add": "Add protocol",
+      "save": "Save protocol",
+      "delete": "Delete",
+      "delete_confirm": "Delete the {protocol} protocol? Models using it will go back to the primary one."
     }
   },
   "results": {
@@ -264,7 +299,8 @@
     "tls_error": "The secure (TLS) connection to the provider failed.",
     "provider_not_found": "The provider no longer exists.",
     "report_not_found": "The report no longer exists.",
-    "unauthorized": "Your session has expired. Sign in again."
+    "unauthorized": "Your session has expired. Sign in again.",
+    "protocol_not_configured": "Provider {name} has no {protocol} protocol configured. Add it in Settings."
   },
   "settings": {
     "language": "Language",

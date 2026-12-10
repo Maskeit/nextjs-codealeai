@@ -4,6 +4,7 @@ import * as React from "react"
 
 import type { ChatEntry } from "@/components/chat/chat-messages"
 import { brand } from "@/lib/brand"
+import { isReasoningEffort, type ReasoningEffort } from "@/lib/reasoning"
 
 const STORAGE_KEY = `${brand.storagePrefix}:state:v1`
 const CHANGE_EVENT = `${brand.storagePrefix}:state-change`
@@ -13,6 +14,8 @@ export interface ChatSettings {
   selectedModel: string
   // Modo comparación: cada petición se envía sin el historial del chat
   noContext: boolean
+  // Esfuerzo de razonamiento (solo se envía a modelos que lo soportan)
+  effort: ReasoningEffort
 }
 
 export interface ChatSession {
@@ -30,6 +33,7 @@ export interface ChatState extends ChatSettings {
 const defaultState: ChatState = {
   selectedModel: "",
   noContext: false,
+  effort: "medium",
   chats: [],
   activeChatId: "",
 }
@@ -91,6 +95,7 @@ function parseState(raw: string | null): ChatState {
       selectedModel:
         typeof stored.selectedModel === "string" ? stored.selectedModel : "",
       noContext: stored.noContext === true,
+      effort: isReasoningEffort(stored.effort) ? stored.effort : "medium",
       chats,
       activeChatId,
     }

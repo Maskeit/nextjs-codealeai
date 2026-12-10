@@ -29,6 +29,14 @@
     "send": "Enviar mensaje",
     "generating": "Generando respuesta",
     "no_models_banner": "No hay modelos disponibles: agrega la clave API de un proveedor.",
+    "thinking": "Pensando…",
+    "thought": "Hilo de pensamiento",
+    "effort_label": "Esfuerzo de razonamiento",
+    "effort": {
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto"
+    },
     "configure": "Configurar",
     "token_estimate": "≈ {count} tokens de entrada"
   },
@@ -68,7 +76,8 @@
       "deactivate": "Desactivar",
       "clear_key": "Borrar clave",
       "delete": "Eliminar proveedor",
-      "delete_confirm": "¿Eliminar \"{name}\"? También se borrarán sus modelos y todo su historial de uso."
+      "delete_confirm": "¿Eliminar \"{name}\"? También se borrarán sus modelos y todo su historial de uso.",
+      "protocol_primary": "Protocolo principal"
     },
     "models": {
       "title": "Modelos y precios",
@@ -83,10 +92,17 @@
       "display_name_label": "Nombre visible",
       "input_price_label": "Precio de entrada por millón de tokens",
       "output_price_label": "Precio de salida por millón de tokens",
+      "col_reasoning": "Esfuerzo",
+      "reasoning_label": "Soporta nivel de esfuerzo de razonamiento (low/medium/high)",
       "save": "Guardar modelo",
       "add": "Añadir modelo",
       "delete": "Eliminar modelo",
-      "delete_confirm": "¿Eliminar \"{name}\"? También se borrará su historial de uso."
+      "delete_confirm": "¿Eliminar \"{name}\"? También se borrará su historial de uso.",
+      "col_protocol": "Protocolo",
+      "protocol_label": "Protocolo del modelo",
+      "protocol_default": "Principal",
+      "extra_body_label": "Parámetros extra del body (JSON)",
+      "extra_body_placeholder": "Parámetros extra del body (JSON), ej. {\"thinking\":{\"type\":\"disabled\"}}"
     },
     "messages": {
       "name_required": "El nombre es obligatorio.",
@@ -108,7 +124,13 @@
       "model_saved": "Modelo guardado.",
       "model_added": "Modelo añadido.",
       "import_empty": "Elige al menos un modelo.",
-      "models_imported": "Modelos importados."
+      "models_imported": "Modelos importados.",
+      "endpoint_saved": "Protocolo guardado.",
+      "endpoint_added": "Protocolo añadido.",
+      "endpoint_duplicate": "Ese protocolo ya está configurado.",
+      "endpoint_is_primary": "Ese es el protocolo principal; configúralo arriba.",
+      "endpoint_save_failed": "No se pudo guardar el protocolo.",
+      "invalid_extra_body": "El JSON de parámetros extra no es válido (debe ser un objeto)."
     },
     "tools": {
       "import_models": "Importar modelos",
@@ -121,6 +143,19 @@
       "balance": "Saldo",
       "balance_unknown": "Sin dato",
       "balance_unsupported": "Este proveedor no expone su saldo."
+    },
+    "protocols": {
+      "openai": "chat/completions",
+      "openai-responses": "responses",
+      "anthropic": "messages"
+    },
+    "endpoints": {
+      "title": "Otros protocolos del proveedor",
+      "description": "Si el proveedor ofrece más de un protocolo, añade aquí cada uno con su propia URL y autenticación (ej. Moonshot usa otra URL para messages). Luego elige el protocolo en cada modelo.",
+      "add": "Añadir protocolo",
+      "save": "Guardar protocolo",
+      "delete": "Eliminar",
+      "delete_confirm": "¿Eliminar el protocolo {protocol}? Los modelos que lo usaban volverán al principal."
     }
   },
   "results": {
@@ -264,7 +299,8 @@
     "tls_error": "Falló la conexión segura (TLS) con el proveedor.",
     "provider_not_found": "El proveedor ya no existe.",
     "report_not_found": "El reporte ya no existe.",
-    "unauthorized": "Tu sesión ha caducado. Inicia sesión de nuevo."
+    "unauthorized": "Tu sesión ha caducado. Inicia sesión de nuevo.",
+    "protocol_not_configured": "El proveedor {name} no tiene configurado el protocolo {protocol}. Añádelo en Configuración."
   },
   "settings": {
     "language": "Idioma",

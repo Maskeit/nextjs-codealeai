@@ -36,6 +36,40 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, "")
 }
 
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === "https:" || url.protocol === "http:"
+  } catch {
+    return false
+  }
+}
+
+// JSON objeto cualquiera (no array)
+function isJsonObject(raw: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+  } catch {
+    return false
+  }
+}
+
+// JSON objeto { "Header": "valor" }
+function isValidExtraHeaders(raw: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      !Array.isArray(parsed) &&
+      Object.values(parsed).every((value) => typeof value === "string")
+    )
+  } catch {
+    return false
+  }
+}
+
 function refresh() {
   revalidatePath("/config")
   revalidatePath("/")
@@ -68,30 +102,13 @@ export async function saveProvider(
   if (!isProtocol(protocol)) {
     return fail("invalid_protocol")
   }
-  try {
-    const url = new URL(baseUrl)
-    if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error()
-  } catch {
-    return fail("invalid_base_url")
-  }
+  if (!isHttpUrl(baseUrl)) return fail("invalid_base_url")
   if (!authHeader) return fail("auth_header_required")
   if (!Number.isInteger(maxTokens) || maxTokens < 1) {
     return fail("invalid_max_tokens")
   }
-  if (extraHeaders) {
-    try {
-      const parsed: unknown = JSON.parse(extraHeaders)
-      if (
-        typeof parsed !== "object" ||
-        parsed === null ||
-        Array.isArray(parsed) ||
-        Object.values(parsed).some((value) => typeof value !== "string")
-      ) {
-        throw new Error()
-      }
-    } catch {
-      return fail("invalid_extra_headers")
-    }
+  if (extraHeaders && !isValidExtraHeaders(extraHeaders)) {
+    return fail("invalid_extra_headers")
   }
 
   const data = {
@@ -141,6 +158,66 @@ export async function deleteProvider(id: string) {
   refresh()
 }
 
+// Endpoint adicional de un proveedor para otro protocolo.
+export async function saveEndpoint(
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  await requireUser()
+  const id = text(formData, "id")
+  const providerId = text(formData, "providerId")
+  const protocol = text(formData, "protocol")
+  const baseUrl = text(formData, "baseUrl").replace(/\/+$/, "")
+  const authHeader = text(formData, "authHeader")
+  const authScheme = text(formData, "authScheme")
+  const extraHeaders = text(formData, "extraHeaders")
+
+  if (!isProtocol(protocol)) return fail("invalid_protocol")
+  if (!isHttpUrl(baseUrl)) return fail("invalid_base_url")
+  if (!authHeader) return fail("auth_header_required")
+  if (extraHeaders && !isValidExtraHeaders(extraHeaders)) {
+    return fail("invalid_extra_headers")
+  }
+
+  const data = {
+    protocol,
+    baseUrl,
+    authHeader,
+    authScheme: authScheme || null,
+    extraHeaders: extraHeaders || null,
+  }
+
+  try {
+    if (id) {
+      await db.providerEndpoint.update({ where: { id }, data })
+    } else {
+      if (!providerId) return fail("provider_missing")
+      const provider = await db.provider.findUnique({ where: { id: providerId } })
+      if (!provider) return fail("provider_missing")
+      // El protocolo principal ya está en el propio proveedor.
+      if (provider.protocol === protocol) return fail("endpoint_is_primary")
+      await db.providerEndpoint.create({ data: { ...data, providerId } })
+    }
+  } catch (error) {
+    if (isUniqueError(error)) return fail("endpoint_duplicate")
+    return fail("endpoint_save_failed")
+  }
+
+  refresh()
+  return ok(id ? "endpoint_saved" : "endpoint_added")
+}
+
+export async function deleteEndpoint(id: string) {
+  await requireUser()
+  const endpoint = await db.providerEndpoint.delete({ where: { id } })
+  // Los modelos que lo usaban vuelven al protocolo principal.
+  await db.model.updateMany({
+    where: { providerId: endpoint.providerId, protocol: endpoint.protocol },
+    data: { protocol: null },
+  })
+  refresh()
+}
+
 export async function saveModel(
   _prev: ActionState,
   formData: FormData
@@ -158,7 +235,22 @@ export async function saveModel(
     return fail("invalid_prices")
   }
 
-  const data = { apiModelId, displayName, inputPricePerMTok, outputPricePerMTok }
+  const supportsReasoningEffort = formData.get("supportsReasoningEffort") === "on"
+  // "default" (o vacío) = protocolo principal del proveedor
+  const protocolValue = text(formData, "protocol")
+  const protocol = isProtocol(protocolValue) ? protocolValue : null
+  const extraBody = text(formData, "extraBody")
+  if (extraBody && !isJsonObject(extraBody)) return fail("invalid_extra_body")
+
+  const data = {
+    protocol,
+    extraBody: extraBody || null,
+    apiModelId,
+    displayName,
+    inputPricePerMTok,
+    outputPricePerMTok,
+    supportsReasoningEffort,
+  }
 
   try {
     if (id) {

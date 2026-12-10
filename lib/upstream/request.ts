@@ -1,9 +1,11 @@
 // Validación del body { modelId, messages } que envía el chat.
 import type { ModelMessage } from "@/lib/model-api"
+import { isReasoningEffort, type ReasoningEffort } from "@/lib/reasoning"
 
 export interface ChatRequestBody {
   modelId: string
   messages: ModelMessage[]
+  effort?: ReasoningEffort
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -31,5 +33,9 @@ export function parseChatRequest(value: unknown): ChatRequestBody | undefined {
     return undefined
   }
 
-  return { modelId: value.modelId.trim(), messages }
+  if (value.effort !== undefined && !isReasoningEffort(value.effort)) {
+    return undefined
+  }
+
+  return { modelId: value.modelId.trim(), messages, effort: value.effort }
 }

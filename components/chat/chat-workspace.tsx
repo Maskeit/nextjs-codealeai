@@ -40,7 +40,7 @@ function ChatSessionView({
 }) {
   const { state, updateSettings, setMessages } = useChatStore()
   const { t } = useLang()
-  const { selectedModel, noContext } = state
+  const { selectedModel, noContext, effort } = state
   const messages = chat?.messages ?? EMPTY_MESSAGES
   const history = useMemo(
     () => (noContext ? [] : messages.map(({ role, content }) => ({ role, content }))),
@@ -96,7 +96,17 @@ function ChatSessionView({
         protocol: model.protocol,
         modelId: model.id,
         messages: conversation,
+        effort: model.supportsReasoningEffort ? effort : undefined,
         signal: controller.signal,
+        onReasoning: (token) => {
+          setMessages(chatId, (current) =>
+            current.map((message) =>
+              message.id === assistantId
+                ? { ...message, reasoning: (message.reasoning ?? "") + token }
+                : message
+            )
+          )
+        },
         onToken: (token) => {
           setMessages(chatId, (current) =>
             current.map((message) =>
@@ -114,7 +124,7 @@ function ChatSessionView({
       setMessages(chatId, (current) =>
         current.filter(
           (message) =>
-            message.id !== assistantId || message.content.length > 0
+            message.id !== assistantId || message.content.length > 0 || Boolean(message.reasoning)
         )
       )
     } finally {
@@ -169,6 +179,8 @@ function ChatSessionView({
             onModelChange={(model) => updateSettings({ selectedModel: model })}
             noContext={noContext}
             onNoContextChange={(value) => updateSettings({ noContext: value })}
+            effort={effort}
+            onEffortChange={(value) => updateSettings({ effort: value })}
             onSend={(content, model) => void sendMessage(content, model)}
             onStop={stopResponse}
             isStreaming={isStreaming}

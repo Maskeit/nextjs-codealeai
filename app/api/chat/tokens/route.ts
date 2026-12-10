@@ -32,13 +32,13 @@ export async function POST(request: Request) {
     const body = parseChatRequest(await request.json().catch(() => undefined))
     if (!body) throw new UpstreamError("missing_data", 400)
 
-    const { model, provider, protocol, headers } = await getModelContext(body.modelId)
+    const { model, baseUrl, protocol, headers } = await getModelContext(body.modelId)
     const payload =
       protocol === "openai-responses"
         ? { model: model.apiModelId, input: body.messages }
         : { model: model.apiModelId, messages: body.messages }
 
-    const result = await upstreamJson(buildEndpoint(provider.baseUrl, ENDPOINTS[protocol]), {
+    const result = await upstreamJson(buildEndpoint(baseUrl, ENDPOINTS[protocol]), {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(payload),

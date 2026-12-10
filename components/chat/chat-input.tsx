@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowUpIcon, ChevronDownIcon, HistoryIcon, SquareIcon } from "lucide-react"
+import { ArrowUpIcon, BrainIcon, ChevronDownIcon, HistoryIcon, SquareIcon } from "lucide-react"
 
 import { useLang } from "@/components/LangProvider"
 import { Button } from "@/components/ui/button"
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/input-group"
 import { useTokenEstimate } from "@/hooks/use-token-estimate"
 import type { ChatModelOption, ModelMessage } from "@/lib/model-api"
+import { REASONING_EFFORTS, type ReasoningEffort } from "@/lib/reasoning"
 
 interface PromptInputProps {
   models: ChatModelOption[]
@@ -30,6 +31,8 @@ interface PromptInputProps {
   onModelChange: (model: string) => void
   noContext: boolean
   onNoContextChange: (value: boolean) => void
+  effort: ReasoningEffort
+  onEffortChange: (value: ReasoningEffort) => void
   onSend: (content: string, model: ChatModelOption) => void
   onStop: () => void
   isStreaming: boolean
@@ -43,6 +46,8 @@ export function PromptInput({
   onModelChange,
   noContext,
   onNoContextChange,
+  effort,
+  onEffortChange,
   onSend,
   onStop,
   isStreaming,
@@ -133,6 +138,35 @@ export function PromptInput({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          {currentModel?.supportsReasoningEffort && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <InputGroupButton
+                  size="sm"
+                  variant="outline"
+                  aria-label={t("chat.effort_label")}
+                  title={t("chat.effort_label")}
+                >
+                  <BrainIcon />
+                  {t(`chat.effort.${effort}`)}
+                  <ChevronDownIcon />
+                </InputGroupButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-40">
+                <DropdownMenuLabel>{t("chat.effort_label")}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={effort}
+                  onValueChange={(value) => onEffortChange(value as ReasoningEffort)}
+                >
+                  {REASONING_EFFORTS.map((level) => (
+                    <DropdownMenuRadioItem key={level} value={level}>
+                      {t(`chat.effort.${level}`)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <InputGroupButton
             size="sm"
             variant={noContext ? "default" : "outline"}

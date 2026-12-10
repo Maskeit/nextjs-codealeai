@@ -9,6 +9,8 @@ import {
   setProviderActive,
 } from "@/app/config/actions"
 import { useLang } from "@/components/LangProvider"
+import { FormSelect } from "@/components/config/form-select"
+import { EndpointRow } from "@/components/config/endpoint-row"
 import { MODEL_GRID, ModelRow } from "@/components/config/model-row"
 import { ImportModels, ProviderBalance } from "@/components/config/provider-tools"
 import { Badge } from "@/components/ui/badge"
@@ -24,15 +26,9 @@ import {
 } from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { useConfirm } from "@/hooks/use-confirm"
 import { useFormAction } from "@/hooks/use-form-action"
+import { PROTOCOLS } from "@/lib/protocols"
 import type { ProviderView } from "@/lib/providers"
 
 // Sin `provider` el formulario crea uno nuevo.
@@ -42,6 +38,9 @@ export function ProviderCard({ provider }: { provider?: ProviderView }) {
   const { state, pending, formRef, onSubmit } = useFormAction(saveProvider)
   const [showKey, setShowKey] = useState(false)
   const [busy, startAction] = useTransition()
+  const protocols = provider
+    ? [provider.protocol, ...provider.endpoints.map((endpoint) => endpoint.protocol)]
+    : []
 
   async function removeProvider() {
     if (!provider) return
@@ -76,51 +75,42 @@ export function ProviderCard({ provider }: { provider?: ProviderView }) {
         )}
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-8">
         <form
           ref={formRef}
           onSubmit={onSubmit}
-          className="space-y-4"
+          className="space-y-5"
           id={`provider-${provider?.id ?? "new"}`}
         >
           <input type="hidden" name="id" value={provider?.id ?? ""} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-[1fr_1fr_2fr]">
             <Field>
               <FieldLabel>{t("config.provider.name")}</FieldLabel>
               <Input name="name" defaultValue={provider?.name} required />
             </Field>
             <Field>
-              <FieldLabel>{t("config.provider.protocol")}</FieldLabel>
-              <Select name="protocol" defaultValue={provider?.protocol ?? "openai"}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="openai">
-                    {t("config.provider.protocol_openai")}
-                  </SelectItem>
-                  <SelectItem value="openai-responses">
-                    {t("config.provider.protocol_openai_responses")}
-                  </SelectItem>
-                  <SelectItem value="anthropic">
-                    {t("config.provider.protocol_anthropic")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <FieldLabel>{t("config.provider.protocol_primary")}</FieldLabel>
+              <FormSelect
+                name="protocol"
+                defaultValue={provider?.protocol ?? "openai"}
+                options={PROTOCOLS.map((protocol) => ({
+                  value: protocol,
+                  label: t(`config.provider.protocol_${protocol.replace("-", "_")}`),
+                }))}
+              />
+            </Field>
+            <Field>
+              <FieldLabel>{t("config.provider.base_url")}</FieldLabel>
+              <Input
+                name="baseUrl"
+                type="url"
+                defaultValue={provider?.baseUrl}
+                placeholder={t("config.provider.base_url_placeholder")}
+                spellCheck={false}
+                required
+              />
             </Field>
           </div>
-
-          <Field>
-            <FieldLabel>{t("config.provider.base_url")}</FieldLabel>
-            <Input
-              name="baseUrl"
-              type="url"
-              defaultValue={provider?.baseUrl}
-              placeholder={t("config.provider.base_url_placeholder")}
-              spellCheck={false}
-              required
-            />
-          </Field>
 
           <Field>
             <FieldLabel>{t("config.provider.api_key")}</FieldLabel>
@@ -216,27 +206,58 @@ export function ProviderCard({ provider }: { provider?: ProviderView }) {
         </form>
 
         {provider && (
-          <section className="space-y-3 border-t pt-6">
+          <section className="space-y-4 border-t pt-8">
             <div>
-              <h3 className="text-sm font-medium">{t("config.models.title")}</h3>
+              <h3 className="text-base font-semibold">{t("config.endpoints.title")}</h3>
+              <p className="text-xs text-muted-foreground">
+                {t("config.endpoints.description")}
+              </p>
+            </div>
+            <div className="space-y-3">
+              {provider.endpoints.map((endpoint) => (
+                <EndpointRow
+                  key={endpoint.id}
+                  providerId={provider.id}
+                  primaryProtocol={provider.protocol}
+                  endpoint={endpoint}
+                />
+              ))}
+              {provider.endpoints.length < PROTOCOLS.length - 1 && (
+                <EndpointRow providerId={provider.id} primaryProtocol={provider.protocol} />
+              )}
+            </div>
+          </section>
+        )}
+
+        {provider && (
+          <section className="space-y-4 border-t pt-8">
+            <div>
+              <h3 className="text-base font-semibold">{t("config.models.title")}</h3>
               <p className="text-xs text-muted-foreground">
                 {t("config.models.description")}
               </p>
             </div>
             <div
-              className={`hidden gap-2 text-xs text-muted-foreground ${MODEL_GRID}`}
+              className={`hidden gap-x-3 px-3.5 text-xs font-medium text-muted-foreground ${MODEL_GRID}`}
             >
               <span>{t("config.models.col_api_id")}</span>
               <span>{t("config.models.col_display_name")}</span>
               <span>{t("config.models.col_input")}</span>
               <span>{t("config.models.col_output")}</span>
+              <span>{t("config.models.col_protocol")}</span>
+              <span>{t("config.models.col_reasoning")}</span>
               <span className="w-[4.5rem]" />
             </div>
-            <div className="space-y-4 md:space-y-2">
+            <div className="space-y-3">
               {provider.models.map((model) => (
-                <ModelRow key={model.id} providerId={provider.id} model={model} />
+                <ModelRow
+                  key={model.id}
+                  providerId={provider.id}
+                  protocols={protocols}
+                  model={model}
+                />
               ))}
-              <ModelRow providerId={provider.id} />
+              <ModelRow providerId={provider.id} protocols={protocols} />
             </div>
             <ImportModels provider={provider} />
           </section>

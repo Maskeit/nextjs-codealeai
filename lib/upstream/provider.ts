@@ -1,6 +1,6 @@
 // Solo servidor. Carga proveedores/modelos de la base y arma URLs y cabeceras.
 import { db } from "@/lib/db"
-import type { Model, Provider } from "@/lib/generated/prisma/client"
+import type { Model, Provider, ProviderEndpoint } from "@/lib/generated/prisma/client"
 import { toProtocol, type ModelProtocol } from "@/lib/protocols"
 import { UpstreamError } from "@/lib/upstream/errors"
 
@@ -45,8 +45,35 @@ export function parseExtraHeaders(raw: string | null): Record<string, string> {
   }
 }
 
+// Campos de conexión que pueden variar por protocolo.
+interface EndpointFields {
+  baseUrl: string
+  authHeader: string
+  authScheme: string | null
+  extraHeaders: string | null
+}
+
+// Endpoint a usar para `protocol`: el principal del proveedor, o el adicional
+// configurado para ese protocolo (con su propia URL y autenticación).
+export function resolveEndpoint(
+  provider: Provider & { endpoints: ProviderEndpoint[] },
+  protocol: ModelProtocol
+): EndpointFields {
+  if (toProtocol(provider.protocol) === protocol) return provider
+  const endpoint = provider.endpoints.find((item) => item.protocol === protocol)
+  if (!endpoint) {
+    throw new UpstreamError("protocol_not_configured", 400, {
+      params: { name: provider.name, protocol },
+    })
+  }
+  return endpoint
+}
+
 // Cabeceras extra + autenticación. Exige que el proveedor esté activo y con clave.
-export function buildAuthHeaders(provider: Provider): Record<string, string> {
+export function buildAuthHeaders(
+  provider: Provider,
+  endpoint: EndpointFields = provider
+): Record<string, string> {
   if (!provider.isActive) {
     throw new UpstreamError("provider_disabled", 400, { params: { name: provider.name } })
   }
@@ -54,9 +81,9 @@ export function buildAuthHeaders(provider: Provider): Record<string, string> {
     throw new UpstreamError("missing_api_key", 400, { params: { name: provider.name } })
   }
   return {
-    ...parseExtraHeaders(provider.extraHeaders),
-    [provider.authHeader]: provider.authScheme
-      ? `${provider.authScheme} ${provider.apiKey}`
+    ...parseExtraHeaders(endpoint.extraHeaders),
+    [endpoint.authHeader]: endpoint.authScheme
+      ? `${endpoint.authScheme} ${provider.apiKey}`
       : provider.apiKey,
   }
 }
@@ -64,6 +91,8 @@ export function buildAuthHeaders(provider: Provider): Record<string, string> {
 export interface ProviderContext {
   provider: Provider
   protocol: ModelProtocol
+  // Base URL del endpoint que corresponde a `protocol`
+  baseUrl: string
   headers: Record<string, string>
 }
 
@@ -77,6 +106,7 @@ export async function getProviderContext(providerId: string): Promise<ProviderCo
   return {
     provider,
     protocol: toProtocol(provider.protocol),
+    baseUrl: provider.baseUrl,
     headers: buildAuthHeaders(provider),
   }
 }
@@ -84,14 +114,17 @@ export async function getProviderContext(providerId: string): Promise<ProviderCo
 export async function getModelContext(modelId: string): Promise<ModelContext> {
   const model = await db.model.findUnique({
     where: { id: modelId },
-    include: { provider: true },
+    include: { provider: { include: { endpoints: true } } },
   })
   if (!model) throw new UpstreamError("model_not_found", 404)
   const { provider, ...rest } = model
+  const protocol = toProtocol(rest.protocol ?? provider.protocol)
+  const endpoint = resolveEndpoint(provider, protocol)
   return {
     model: rest,
     provider,
-    protocol: toProtocol(provider.protocol),
-    headers: buildAuthHeaders(provider),
+    protocol,
+    baseUrl: endpoint.baseUrl,
+    headers: buildAuthHeaders(provider, endpoint),
   }
 }

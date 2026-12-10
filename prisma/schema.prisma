@@ -32,6 +32,25 @@ model Provider {
 
   models       Model[]
   usage        UsageRecord[]
+  endpoints    ProviderEndpoint[]
+}
+
+// Endpoint adicional del proveedor para otro protocolo (ej. Moonshot expone
+// /v1 para chat/completions y responses, y /anthropic/v1 para messages).
+// Los campos de Provider (protocol, baseUrl, auth*) son el endpoint principal;
+// aquí solo se guardan los demás, cada uno con su propia URL y autenticación.
+model ProviderEndpoint {
+  id           String   @id @default(cuid())
+  providerId   String
+  provider     Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  protocol     String
+  baseUrl      String
+  authHeader   String   @default("Authorization")
+  authScheme   String?  @default("Bearer")
+  extraHeaders String?
+  createdAt    DateTime @default(now())
+
+  @@unique([providerId, protocol])
 }
 
 model Model {
@@ -45,6 +64,12 @@ model Model {
   inputPricePerMTok  Float        @default(0)
   outputPricePerMTok Float        @default(0)
   currency          String        @default("USD")
+  // El modelo acepta nivel de esfuerzo de razonamiento (low | medium | high)
+  supportsReasoningEffort Boolean @default(false)
+  // Protocolo con el que se llama a este modelo. null = el principal del proveedor.
+  protocol          String?
+  // JSON objeto que se mezcla en el body de cada petición (ej. {"thinking":{"type":"disabled"}})
+  extraBody         String?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 

@@ -6,7 +6,7 @@ export async function ProvidersSection() {
   const providers = await listProviders()
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {providers.length === 0 && <ProvidersEmpty />}
       {providers.map((provider) => (
         <ProviderCard key={provider.id} provider={provider} />

@@ -1,4 +1,5 @@
 import type { ModelMessage } from "@/lib/model-api"
+import type { ReasoningEffort } from "@/lib/reasoning"
 import { requireApiUser } from "@/lib/auth/session"
 import { errorResponse, fromUpstreamResponse, UpstreamError } from "@/lib/upstream/errors"
 import { ClientAbortError, upstreamFetch } from "@/lib/upstream/fetch"
@@ -24,11 +25,26 @@ const ENDPOINTS = {
   anthropic: "/messages",
 } as const
 
+// Parámetros extra del modelo (JSON). Pisan los que arma la app: sirven para
+// desactivar el razonamiento u otras opciones propias de cada proveedor.
+function parseExtraBody(raw: string | null): Record<string, unknown> {
+  if (!raw) return {}
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {}
+  } catch {
+    return {}
+  }
+}
+
 function buildRequest(
-  { model, provider, protocol, headers }: ModelContext,
-  messages: ModelMessage[]
+  { model, provider, protocol, baseUrl, headers }: ModelContext,
+  messages: ModelMessage[],
+  effort?: ReasoningEffort
 ): UpstreamRequest {
-  const url = buildEndpoint(provider.baseUrl, ENDPOINTS[protocol])
+  const url = buildEndpoint(baseUrl, ENDPOINTS[protocol])
   const usage: UsageContext = {
     providerId: provider.id,
     modelId: model.id,
@@ -46,6 +62,7 @@ function buildRequest(
         max_tokens: provider.maxTokens,
         stream: true,
         messages,
+        ...(effort ? { output_config: { effort } } : {}),
       },
     }
   }
@@ -62,6 +79,7 @@ function buildRequest(
         // Sin esto, cada respuesta quedaría guardada en el proveedor.
         store: false,
         max_output_tokens: provider.maxTokens,
+        ...(effort ? { reasoning: { effort } } : {}),
       },
     }
   }
@@ -79,6 +97,7 @@ function buildRequest(
       stream: true,
       // Sin esto OpenAI y compatibles no envían el uso en el stream.
       stream_options: { include_usage: true },
+      ...(effort ? { reasoning_effort: effort } : {}),
       ...(isOpenAI
         ? { max_completion_tokens: provider.maxTokens }
         : { max_tokens: provider.maxTokens }),
@@ -162,7 +181,16 @@ export async function POST(request: Request) {
   let upstreamRequest: UpstreamRequest
   try {
     const context = await getModelContext(chatRequest.modelId)
-    upstreamRequest = buildRequest(context, chatRequest.messages)
+    const built = buildRequest(
+      context,
+      chatRequest.messages,
+      // Solo se envía si el modelo está marcado como compatible
+      context.model.supportsReasoningEffort ? chatRequest.effort : undefined
+    )
+    upstreamRequest = {
+      ...built,
+      body: { ...built.body, ...parseExtraBody(context.model.extraBody) },
+    }
   } catch (error) {
     return errorResponse(error)
   }
