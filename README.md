@@ -87,8 +87,6 @@ La imagen aplica las migraciones y el seed al arrancar. Solo necesita `DATABASE_
 
 `brand/brand.json` y los assets propios están en `.gitignore`. Si falta un campo o un asset se usa la marca genérica. En el código, la marca se lee siempre desde `lib/brand.ts`, y en los locales se usa `{brand}`. Detalles en [brand/README.md](brand/README.md).
 
-En CI (GitHub Actions) se puede inyectar la marca con el secret `BRAND_ARCHIVE` (un `.tar.gz` de `brand/` en base64). Ver `.github/workflows/docker.yml`.
-
 ## Base de datos (PostgreSQL + Prisma)
 
 - Schema en `prisma/schema.prisma`; cliente con el driver adapter `@prisma/adapter-pg` (`lib/prisma-client.ts`).
@@ -102,7 +100,7 @@ En CI (GitHub Actions) se puede inyectar la marca con el secret `BRAND_ARCHIVE` 
 - Cada versión del core es un tag `vX.Y.Z` (ver [CHANGELOG.md](CHANGELOG.md), con los cambios y las acciones necesarias al actualizar).
 - La versión instalada aparece en la barra lateral, junto al commit del que sale la imagen.
 - Si hay un tag más nuevo en GitHub, se muestra el aviso "Nueva versión X disponible" con un enlace. La consulta se hace desde el servidor, se guarda una hora y se desactiva con `UPDATE_CHECK=false` (`UPDATE_CHECK_REPO=owner/repo` cambia el repositorio consultado).
-- **Imágenes de cliente:** cada repo de deploy fija su versión con `CORE_REF` en su workflow (por ejemplo `v0.2.0`), y la imagen se publica con esa etiqueta. Así cada cliente decide cuándo actualizar.
+- **Imágenes de cliente:** solo se construyen desde los templates. Cada repo de deploy fija su versión con `CORE_REF` en su workflow (por ejemplo `v0.2.0`), y la imagen se publica con esa etiqueta. Así cada cliente decide cuándo actualizar.
 
 ## Endpoints internos
 

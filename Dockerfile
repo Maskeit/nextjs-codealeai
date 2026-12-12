@@ -6,10 +6,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
 # OpenSSL lo necesita el CLI de Prisma (migrate deploy)
+# OpenSSL lo necesita el CLI de Prisma (migrate deploy)
 RUN corepack enable \
- && apt-get update \
- && apt-get install -y --no-install-recommends openssl ca-certificates \
- && rm -rf /var/lib/apt/lists/*
+ && apk add --no-cache openssl ca-certificates
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile

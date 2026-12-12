@@ -18,3 +18,5 @@ tsconfig.tsbuildinfo
 Dockerfile
 .dockerignore
 README.md
+*.tsbuildinfo
+public/brand
