@@ -63,7 +63,7 @@ export async function listProviders(): Promise<ProviderView[]> {
     protocol: toProtocol(provider.protocol),
     baseUrl: provider.baseUrl,
     hasKey: Boolean(provider.apiKey),
-    keyHint: provider.apiKey ? provider.apiKey.slice(-4) : null,
+    keyHint: provider.apiKey ? provider.keyHint : null,
     authHeader: provider.authHeader,
     authScheme: provider.authScheme,
     extraHeaders: provider.extraHeaders,

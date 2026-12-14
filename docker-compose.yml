@@ -1,15 +1,19 @@
 # Desarrollo local: `docker compose up -d postgres` y luego `pnpm dev`.
-# Todo en contenedores: `docker compose up --build`.
+# Todo en contenedores: `docker compose --profile app up --build`.
+# Las variables obligatorias se leen del .env (ver .env.example).
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      # Sin valor por defecto a propósito: no arranca con una contraseña conocida.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en tu .env}
       POSTGRES_DB: aiplayground
+    # Solo accesible desde la propia máquina (pnpm dev, psql, backups). La app dentro de
+    # compose usa la red interna y no necesita este puerto. No lo abras a 0.0.0.0.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,12 +29,16 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/aiplayground?schema=public
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/aiplayground?schema=public
       # Cámbialo: openssl rand -base64 32 (y define ADMIN_EMAIL/ADMIN_PASSWORD para el primer usuario)
       AUTH_SECRET: ${AUTH_SECRET:?define AUTH_SECRET en tu .env}
+      # Cifra las API keys guardadas: openssl rand -base64 32. Si se pierde, hay que volver a pegar las keys.
+      KEY_ENCRYPTION_SECRET: ${KEY_ENCRYPTION_SECRET:?define KEY_ENCRYPTION_SECRET en tu .env}
       AUTH_COOKIE_SECURE: "false"
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    # Publicado en todas las interfaces: en un VPS ponlo detrás de un proxy con HTTPS
+    # (y entonces quita AUTH_COOKIE_SECURE: "false").
     ports:
       - "3000:3000"
 

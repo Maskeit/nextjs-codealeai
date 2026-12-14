@@ -8,3 +8,6 @@ Read brand.json from the volume /brand and pass the data to the client by props 
 - Use shadcn ui components Radix ui
 - Tailwindcss 4
 - Keep components for dark/light modes
+
+## Garbage collector
+- If generate /tmp files, delete them after see the results, because I don't need them later

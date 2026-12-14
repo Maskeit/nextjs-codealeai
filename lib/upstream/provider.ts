@@ -2,6 +2,7 @@
 import { db } from "@/lib/db"
 import type { Model, Provider, ProviderEndpoint } from "@/lib/generated/prisma/client"
 import { toProtocol, type ModelProtocol } from "@/lib/protocols"
+import { decryptSecret, EncryptionConfigError } from "@/lib/secret-box"
 import { UpstreamError } from "@/lib/upstream/errors"
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -80,11 +81,18 @@ export function buildAuthHeaders(
   if (!provider.apiKey) {
     throw new UpstreamError("missing_api_key", 400, { params: { name: provider.name } })
   }
+  // La key vive cifrada en la base; solo se descifra aquí, justo antes de usarla.
+  let apiKey: string
+  try {
+    apiKey = decryptSecret(provider.apiKey)
+  } catch (error) {
+    console.error(error)
+    const code = error instanceof EncryptionConfigError ? "encryption_not_configured" : "key_decrypt_failed"
+    throw new UpstreamError(code, 500, { params: { name: provider.name } })
+  }
   return {
     ...parseExtraHeaders(endpoint.extraHeaders),
-    [endpoint.authHeader]: endpoint.authScheme
-      ? `${endpoint.authScheme} ${provider.apiKey}`
-      : provider.apiKey,
+    [endpoint.authHeader]: endpoint.authScheme ? `${endpoint.authScheme} ${apiKey}` : apiKey,
   }
 }
 

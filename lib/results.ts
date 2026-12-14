@@ -122,7 +122,7 @@ export async function getResults(range: RangeId): Promise<ResultsData> {
       select: {
         id: true,
         name: true,
-        apiKey: true,
+        keyHint: true,
         models: { select: { id: true, displayName: true } },
       },
     }),
@@ -162,7 +162,7 @@ export async function getResults(range: RangeId): Promise<ResultsData> {
         id: provider.id,
         name: provider.name,
         colorIndex: index,
-        keyHint: provider.apiKey ? provider.apiKey.slice(-4) : null,
+        keyHint: provider.keyHint,
         requests: 0,
         errors: 0,
         aborted: 0,

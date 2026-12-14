@@ -3,6 +3,19 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [Versionado Semántico](https://semver.org/lang/es/). Cada versión tiene un tag `vX.Y.Z`.
 
+## [Sin publicar]
+
+### Seguridad (⚠ requiere acción al actualizar)
+- **Las API keys se guardan cifradas** (AES-256-GCM). Define `KEY_ENCRYPTION_SECRET` (mínimo 32 caracteres):
+  al arrancar, el seed cifra las keys que estuvieran en texto plano. Guarda esa clave a salvo: si se pierde,
+  hay que volver a pegar las keys.
+- `docker-compose.yml`: Postgres solo escucha en `127.0.0.1` y `POSTGRES_PASSWORD` es obligatoria
+  (el volumen existente conserva su contraseña anterior: cámbiala con `ALTER USER postgres PASSWORD '...'`).
+- Nueva columna `Provider.keyHint` (últimos 4 caracteres) para no leer la key al listar proveedores.
+
+### Cambiado
+- Imagen Docker: salida `standalone` de Next.js, dependencias de migración aisladas y usuario sin privilegios.
+
 ## [0.2.0] - 2026-12-01
 
 ### Añadido

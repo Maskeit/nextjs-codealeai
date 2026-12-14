@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Salida mínima para Docker: .next/standalone solo incluye los archivos que el servidor usa.
+  output: "standalone",
   experimental: {
     agentFeedback: true,
   },

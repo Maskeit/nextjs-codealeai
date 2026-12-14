@@ -4,6 +4,13 @@
 import "dotenv/config"
 import { checkPasswordPolicy, hashPassword } from "../lib/auth/password"
 import { createPrismaClient } from "../lib/prisma-client"
+import {
+  EncryptionConfigError,
+  encryptSecret,
+  isEncrypted,
+  isEncryptionConfigured,
+  keyHintOf,
+} from "../lib/secret-box"
 
 const db = createPrismaClient()
 
@@ -84,7 +91,31 @@ async function main() {
     }
   }
   console.log(`Seed listo: ${providers.length} proveedores.`)
+  // El usuario inicial va primero: un fallo al cifrar keys no debe dejarte sin poder entrar.
   await bootstrapAdmin()
+  await protectApiKeys()
+}
+
+// Migra las API keys guardadas en texto plano (versiones anteriores) a su forma cifrada y
+// rellena keyHint. Idempotente: lo ya cifrado no se toca. Si hay keys en claro y falta
+// KEY_ENCRYPTION_SECRET, falla a propósito: la app no debe arrancar con keys sin proteger.
+async function protectApiKeys() {
+  const rows = await db.provider.findMany({
+    where: { apiKey: { not: null } },
+    select: { id: true, name: true, apiKey: true },
+  })
+  const legacy = rows.filter((row) => row.apiKey && !isEncrypted(row.apiKey))
+  if (legacy.length === 0) return
+  if (!isEncryptionConfigured()) throw new EncryptionConfigError()
+
+  for (const row of legacy) {
+    const plain = row.apiKey as string
+    await db.provider.update({
+      where: { id: row.id },
+      data: { apiKey: encryptSecret(plain), keyHint: keyHintOf(plain) },
+    })
+    console.log(`API key de ${row.name} cifrada.`)
+  }
 }
 
 // Primer usuario sin necesidad de terminal: define ADMIN_EMAIL y ADMIN_PASSWORD en el

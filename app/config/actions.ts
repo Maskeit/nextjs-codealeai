@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { isProtocol } from "@/lib/protocols"
+import { encryptSecret, isEncryptionConfigured, keyHintOf } from "@/lib/secret-box"
 
 export interface ActionState {
   status: "idle" | "success" | "error"
@@ -111,6 +112,9 @@ export async function saveProvider(
     return fail("invalid_extra_headers")
   }
 
+  // Sin KEY_ENCRYPTION_SECRET no se guarda ninguna key (nunca en texto plano).
+  if (apiKey && !isEncryptionConfigured()) return fail("encryption_not_configured")
+
   const data = {
     name,
     protocol,
@@ -120,7 +124,7 @@ export async function saveProvider(
     extraHeaders: extraHeaders || null,
     maxTokens,
     // Vacío = conservar la clave actual; borrar se hace con clearProviderKey.
-    ...(apiKey ? { apiKey } : {}),
+    ...(apiKey ? { apiKey: encryptSecret(apiKey), keyHint: keyHintOf(apiKey) } : {}),
   }
 
   try {
@@ -148,7 +152,7 @@ export async function setProviderActive(id: string, isActive: boolean) {
 
 export async function clearProviderKey(id: string) {
   await requireUser()
-  await db.provider.update({ where: { id }, data: { apiKey: null } })
+  await db.provider.update({ where: { id }, data: { apiKey: null, keyHint: null } })
   refresh()
 }
 

@@ -1,5 +1,6 @@
 // Schema del core: proveedores, modelos con precios y registros de uso.
-// La base (PostgreSQL) guarda las API keys en texto plano: protégela y no la expongas.
+// Las API keys se guardan CIFRADAS (AES-256-GCM, ver lib/secret-box.ts) con la clave
+// KEY_ENCRYPTION_SECRET, que vive en el entorno y no en la base. Aun así, protege la base.
 
 generator client {
   provider = "prisma-client"
@@ -17,8 +18,10 @@ model Provider {
   // Formato de request/stream: "anthropic" | "openai" (openai = compatible con chat/completions)
   protocol     String
   baseUrl      String
-  // Texto plano, solo uso local
+  // Cifrada: "enc:v1:<iv>:<tag>:<datos>". Nunca se guarda ni se devuelve en claro.
   apiKey       String?
+  // Últimos 4 caracteres de la key, solo para reconocerla en la UI
+  keyHint      String?
   // Cómo se envía la key: header (ej. "x-api-key" o "Authorization") y esquema opcional (ej. "Bearer")
   authHeader   String        @default("Authorization")
   authScheme   String?       @default("Bearer")
